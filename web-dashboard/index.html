@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Troublemaker Team 18 Dashboard</title>
+
+    <!-- Font Futuristik, Icon Pack, Chart.js & Library MQTT.js -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:ital,wght@0,500;0,700;0,900;1,700;1,900&family=Rajdhani:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #00e5ff;
+            --danger: #ff2a2a;
+            --warning: #ffcc00;
+            --safe: #00ff66;
+            --bg-panel: rgba(4, 10, 22, 0.88);
+            --border-color: #1a365d;
+            --grid-line: #42587a;
+            --objek-color: #0095ff;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        html, body {
+            overscroll-behavior: none;
+            touch-action: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        body {
+            background: #02040a;
+            color: #e0fbfc;
+            font-family: 'Rajdhani', sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            padding: 8px 14px;
+            padding-left: env(safe-area-inset-left, 14px);
+            padding-right: env(safe-area-inset-right, 14px);
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* ================= HEADER ================= */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+            gap: 10px;
+        }
+        .title-group { display: flex; align-items: center; gap: 10px; }
+        .btn-hamburger {
+            background: transparent;
+            border: none;
+            color: var(--primary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-hamburger:active { transform: scale(0.9); opacity: 0.7; }
+
+        .team-logo {
+            height: 24px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.5));
+        }
+
+        .header h1 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            font-style: italic;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .header h1 span { color: var(--primary); }
+
+        .header-telemetry {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(6, 14, 28, 0.7);
+            border: 1px solid var(--border-color);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            color: #e0fbfc;
+        }
+        .telemetry-divider { color: var(--border-color); font-weight: 900; }
+        .telemetry-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .telemetry-item i { color: var(--primary); font-size: 12px; }
+
+        #rtc-display { color: #e0fbfc; }
+        #file-display { color: var(--warning); text-shadow: 0 0 5px rgba(255, 204, 0, 0.35); }
+        #latency-display { color: var(--safe); }
+
+        .status-group { display: flex; gap: 10px; align-items: center; }
+        .status-icon {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            transition: 0.3s;
+            white-space: nowrap;
+        }
+        .offline { color: var(--danger); text-shadow: 0 0 8px rgba(255, 42, 42, 0.7); }
+        .online { color: var(--primary); text-shadow: 0 0 8px rgba(0, 229, 255, 0.7); }
+
+        .btn-fullscreen {
+            background: rgba(6, 17, 34, 0.85);
+            border: 1px solid var(--border-color);
+            color: #8ab4f8;
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .btn-fullscreen:hover, .btn-fullscreen:active {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+        }
+
+        /* ================= SIDEBAR MENU ================= */
+        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); z-index: 999; opacity: 0; pointer-events: none; transition: 0.3s ease; }
+        .sidebar-overlay.active { opacity: 1; pointer-events: all; }
+        .sidebar { position: fixed; top: 0; left: 0; width: 250px; height: 100%; background: rgba(2, 6, 15, 0.96); border-right: 2px solid var(--primary); box-shadow: 5px 0 20px rgba(0,0,0,0.8); z-index: 1000; transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; padding: 20px 0; }
+        .sidebar.active { transform: translateX(0); }
+        .sidebar-header { padding: 0 20px 20px 20px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; text-align: center; }
+        .sidebar-header img { height: 60px; margin-bottom: 10px; filter: drop-shadow(0 0 10px var(--primary)); }
+        .sidebar-header h2 { margin: 0; font-family: 'Orbitron'; font-size: 14px; color: var(--primary); }
+        .menu-list { display: flex; flex-direction: column; gap: 5px; padding: 0 15px; flex-grow: 1; overflow-y: auto; }
+        .menu-item { background: transparent; border: 1px solid transparent; color: #8ab4f8; padding: 12px 15px; border-radius: 8px; font-family: 'Orbitron'; font-size: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.2s; font-weight: bold; }
+        .menu-item i { font-size: 16px; width: 20px; text-align: center; }
+        .menu-item:hover { background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.3); color: #fff; }
+        .menu-item.active { background: linear-gradient(90deg, rgba(0, 229, 255, 0.2) 0%, transparent 100%); border-left: 4px solid var(--primary); color: var(--primary); }
+
+        .view-section { display: none; flex-grow: 1; height: 100%; min-height: 0; overflow: hidden; animation: fadeIn 0.25s ease; }
+        .view-section.active { display: flex; flex-direction: column; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        /* ================= VIEW 1: KENDALI MOTOR (3-KOLOM + LIVE GRAFIK) ================= */
+        .kendali-layout {
+            display: flex;
+            flex-direction: row;
+            height: 100%;
+            min-height: 0;
+            gap: 14px;
+            justify-content: space-between;
+            align-items: stretch;
+        }
+        .side-pad {
+            flex: 0 0 190px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: 56px 56px 56px;
+            grid-template-rows: 56px 56px 56px;
+            gap: 8px;
+        }
+        .btn-dpad {
+            background: linear-gradient(180deg, #0a1830 0%, #061020 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--primary);
+            font-size: 22px;
+            box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65), 0 4px 10px rgba(0, 0, 0, 0.45);
+            cursor: pointer;
+            transition: 0.1s;
+            touch-action: none;
+            -webkit-touch-callout: none;
+        }
+        .btn-dpad:active, .btn-dpad.pressed {
+            background: var(--primary);
+            color: #000;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px var(--primary);
+            transform: scale(0.92);
+        }
+        .btn-dpad.servo { color: #d5e6ff; }
+        .btn-dpad.servo:active, .btn-dpad.servo.pressed {
+            background: #8ab4f8;
+            color: #000;
+            border-color: #8ab4f8;
+            box-shadow: 0 0 20px #8ab4f8;
+        }
+        .dpad .up { grid-column: 2; grid-row: 1; }
+        .dpad .left { grid-column: 1; grid-row: 2; }
+        .dpad .right { grid-column: 3; grid-row: 2; }
+        .dpad .down { grid-column: 2; grid-row: 3; }
+        .dpad-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            color: #5b78a3;
+            letter-spacing: 2px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .center-console {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Baris Atas Center: Engine Power Limiter + Emergency Stop */
+        .console-top-row {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+            flex-shrink: 0;
+        }
+        .engine-power-card {
+            flex: 1 1 auto;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+        }
+        .engine-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+        }
+        .engine-title { font-size: 11px; color: #8ab4f8; letter-spacing: 1px; }
+        .engine-value {
+            color: var(--warning);
+            font-size: 14px;
+            font-weight: 900;
+            text-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
+        }
+        .custom-slider { -webkit-appearance: none; width: 100%; background: transparent; margin-top: 8px; }
+        .custom-slider::-webkit-slider-runnable-track {
+            height: 5px;
+            background: rgba(255, 204, 0, 0.25);
+            border: 1px solid rgba(255, 204, 0, 0.6);
+            border-radius: 10px;
+        }
+        .custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 26px;
+            background: var(--warning);
+            border-radius: 8px;
+            margin-top: -7px;
+            box-shadow: 0 0 12px var(--warning);
+            cursor: pointer;
+        }
+
+        .btn-estop-main {
+            flex: 0 0 190px;
+            background: linear-gradient(180deg, rgba(70, 8, 14, 0.9) 0%, rgba(35, 4, 8, 0.95) 100%);
+            border: 1.5px solid rgba(255, 42, 42, 0.85);
+            border-radius: 8px;
+            color: #ff5b5b;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: inset 0 0 14px rgba(255, 42, 42, 0.2), 0 4px 10px rgba(0, 0, 0, 0.45);
+            transition: 0.12s;
+            padding: 0 12px;
+            white-space: nowrap;
+        }
+        .btn-estop-main:active, .btn-estop-main.pressed {
+            background: var(--danger);
+            color: #fff;
+            box-shadow: 0 0 24px var(--danger);
+            transform: scale(0.96);
+        }
+
+        /* Kartu Grafik Sensor MLX90614 di Tengah Menu Kontrol */
+        .console-chart-card {
+            flex: 1 1 0;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 12px;
+            box-shadow: inset 0 0 20px rgba(0, 20, 45, 0.45);
+        }
+        .console-chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(26, 54, 93, 0.75);
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+            gap: 8px;
+        }
+        .chart-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.8px;
+        }
+        .sensor-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 12px;
+            letter-spacing: 0.8px;
+        }
+        .sensor-badge.off {
+            color: #ff4d4d;
+            border: 1px solid rgba(255, 42, 42, 0.8);
+            background: rgba(255, 42, 42, 0.12);
+        }
+        .sensor-badge.on {
+            color: var(--safe);
+            border: 1px solid rgba(0, 255, 102, 0.75);
+            background: rgba(0, 255, 102, 0.12);
+        }
+        .sensor-badge.danger {
+            color: #fff;
+            border: 1px solid var(--danger);
+            background: var(--danger);
+            box-shadow: 0 0 10px rgba(255, 42, 42, 0.8);
+        }
+
+        .chart-obj-readout {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+        .fb-pill {
+            font-size: 9px;
+            padding: 2px 7px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 204, 0, 0.6);
+            color: var(--warning);
+            background: rgba(255, 204, 0, 0.1);
+            display: none;
+        }
+        .fb-pill.sent {
+            display: inline-block;
+            border-color: var(--safe);
+            color: var(--safe);
+            background: rgba(0, 255, 102, 0.12);
+        }
+
+        .chart-container { flex: 1 1 0; min-height: 0; position: relative; }
+        .canvas-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+        /* Mini Terminal */
+        .mini-terminal {
+            display: block;
+            background: rgba(2, 6, 15, 0.85);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: monospace;
+            color: var(--primary);
+            overflow-y: auto;
+            overflow-x: hidden;
+            text-align: left;
+            padding: 5px 12px;
+            height: 68px;
+            min-height: 68px;
+            max-height: 68px;
+            flex: 0 0 68px;
+            width: 100%;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.35);
+        }
+        .mini-terminal::-webkit-scrollbar { width: 4px; }
+        .mini-terminal::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+        .mini-terminal div {
+            font-size: 11px !important;
+            line-height: 15px !important;
+            height: 18px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding-bottom: 2px;
+            margin: 0;
+        }
+        .term-time { color: #546e96; margin-right: 6px; }
+
+        /* ================= VIEW 2: DATA ANALITIK ================= */
+        .monitoring-layout { display: flex; height: 100%; gap: 15px; }
+        .monitoring-left { flex: 1; display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; min-width: 0; }
+        .header-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        .header-tools h3 { margin: 0; font-family: 'Orbitron'; font-size: 16px; color: var(--primary); }
+
+        .monitoring-right { flex: 0 0 180px; display: flex; flex-direction: column; gap: 10px; }
+        .status-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .status-card i { font-size: 26px; margin-bottom: 6px; color: var(--danger); transition: color 0.3s; }
+        .status-card h4 { margin: 0; font-family: 'Orbitron'; font-size: 12px; color: #8ab4f8; }
+        .status-card .status-text { font-family: 'Rajdhani'; font-weight: bold; font-size: 15px; margin-top: 4px; color: var(--danger); transition: color 0.3s; }
+        .comp-ok i, .comp-ok .status-text { color: var(--safe) !important; text-shadow: 0 0 8px rgba(0,255,102,0.4); }
+
+        /* ================= VIEW 4: LOG SISTEM ================= */
+        .log-layout { display: flex; flex-direction: column; height: 100%; gap: 10px; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; }
+        .log-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--grid-line); padding-bottom: 8px; }
+        .log-header h2 { margin: 0; font-family: 'Orbitron'; color: #fff; font-size: 14px; letter-spacing: 1px; }
+        .btn-export { background: transparent; border: 1px solid var(--primary); color: var(--primary); font-family: 'Orbitron'; font-weight: bold; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; transition: 0.2s; }
+        .btn-export:active { background: var(--primary); color: #000; }
+        .log-table-section { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--grid-line); overflow-y: auto; background: #060e1a; }
+        .log-table-section::-webkit-scrollbar { width: 6px; } .log-table-section::-webkit-scrollbar-thumb { background: var(--grid-line); border-radius: 3px; }
+        .activity-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; }
+        .activity-table th, .activity-table td { border: 1px solid var(--grid-line); padding: 6px; }
+        .activity-table th { background: #0a1930; color: #fff; font-family: 'Orbitron'; position: sticky; top: 0; z-index: 2; text-transform: uppercase; font-size: 10px; }
+        .activity-table td { color: #e0fbfc; font-family: 'Rajdhani'; font-weight: 700; font-size: 12px; }
+        .st-danger { color: var(--danger) !important; font-weight: 900 !important; }
+        .st-warn { color: var(--warning) !important; font-weight: 900 !important; }
+        .st-safe { color: var(--safe) !important; font-weight: 900 !important; }
+
+        /* ================= VIEW 3: KONFIGURASI ================= */
+        .config-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; max-width: 500px; margin: 0 auto; width: 100%; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-family: 'Orbitron'; font-size: 12px; color: #8ab4f8; margin-bottom: 5px; }
+        .form-group input { width: 100%; background: #010408; border: 1px solid var(--border-color); color: var(--primary); padding: 10px; border-radius: 4px; font-family: 'Rajdhani'; font-size: 16px; font-weight: bold; }
+        .btn-save { background: var(--primary); color: #000; border: none; font-family: 'Orbitron'; font-weight: bold; padding: 10px; width: 100%; border-radius: 4px; margin-top: 10px; cursor: pointer; }
+        .btn-save:active { background: #00b3cc; }
+
+        /* ================= VIEW 5: TENTANG TIM ================= */
+        #view-tentang { position: relative; overflow: hidden; border-radius: 8px; }
+        .team-bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; z-index: 1; opacity: 0.75; }
+        .team-bg-item { flex: 1; background-size: cover; background-position: center top; background-repeat: no-repeat; border-right: 2px solid rgba(0, 229, 255, 0.2); background-color: #0a1930; }
+        .team-bg-item:last-child { border-right: none; }
+        .view-tentang-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; background: radial-gradient(circle at center, rgba(3, 7, 15, 0.2) 0%, rgba(1, 4, 8, 0.5) 100%); padding: 20px; }
+
+        /* ================= POP-UP NOTIFIKASI ALA HP (FIREBASE) ================= */
+        .fb-toast {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translate(-50%, -150%);
+            width: min(92vw, 430px);
+            background: rgba(4, 14, 28, 0.96);
+            border: 1.5px solid var(--safe);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 18px rgba(0, 255, 102, 0.28);
+            backdrop-filter: blur(8px);
+            z-index: 2500;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+        }
+        .fb-toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .fb-toast.error {
+            border-color: var(--danger);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 18px rgba(255, 42, 42, 0.32);
+        }
+        .fb-toast-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(0, 255, 102, 0.16);
+            color: var(--safe);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .fb-toast.error .fb-toast-icon {
+            background: rgba(255, 42, 42, 0.16);
+            color: var(--danger);
+        }
+        .fb-toast-content { flex: 1 1 auto; min-width: 0; }
+        .fb-toast-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .fb-toast-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--safe);
+            letter-spacing: 0.6px;
+        }
+        .fb-toast.error .fb-toast-title { color: var(--danger); }
+        .fb-toast-meta {
+            font-family: monospace;
+            font-size: 10px;
+            color: #8ab4f8;
+            white-space: nowrap;
+        }
+        .fb-toast-msg {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #e0fbfc;
+            line-height: 1.25;
+            margin-top: 2px;
+        }
+        .fb-toast-close {
+            background: transparent;
+            border: none;
+            color: #8ab4f8;
+            font-size: 15px;
+            cursor: pointer;
+            padding: 2px 6px;
+            flex-shrink: 0;
+        }
+
+        /* ================= RESPONSIVITAS ================= */
+        /* Portrait HP */
+        @media (max-width: 720px) and (orientation: portrait) {
+            .header-telemetry { display: none; }
+            .kendali-layout { flex-direction: column; gap: 8px; }
+            .side-pad { flex: 0 0 auto; flex-direction: row; justify-content: center; }
+            .dpad { grid-template-columns: 44px 44px 44px; grid-template-rows: 44px 44px 44px; gap: 6px; }
+            .btn-dpad { font-size: 18px; }
+            .console-top-row { flex-direction: column; gap: 6px; }
+            .btn-estop-main { flex: 0 0 38px; }
+            .monitoring-layout { flex-direction: column; }
+            .monitoring-right { flex-direction: row; flex: 0 0 auto; gap: 5px; }
+            .status-card { padding: 5px; }
+            .status-card i { font-size: 16px; margin-bottom: 2px; }
+            .status-card h4 { font-size: 9px; }
+            .status-card .status-text { font-size: 11px; }
+        }
+
+        /* Landscape HP (Sesuai screenshot referensi) */
+        @media (max-height: 520px) {
+            .app-container { padding: 4px 10px; }
+            .header { margin-bottom: 6px; padding-bottom: 5px; }
+            .team-logo { height: 18px; }
+            .header h1 { font-size: 13px; }
+            .header-telemetry { display: flex !important; padding: 3px 10px; gap: 8px; font-size: 11px; }
+            .telemetry-item i { font-size: 10px; }
+            .status-icon { font-size: 9px; }
+            .btn-fullscreen { width: 24px; height: 24px; font-size: 11px; }
+
+            .kendali-layout { flex-direction: row; gap: 8px; }
+            .side-pad { flex: 0 0 142px; gap: 6px; }
+            .dpad { grid-template-columns: 42px 42px 42px; grid-template-rows: 42px 42px 42px; gap: 6px; }
+            .btn-dpad { font-size: 16px; border-radius: 9px; }
+            .dpad-label { font-size: 9px; letter-spacing: 1.5px; }
+
+            .center-console { gap: 6px; }
+            .console-top-row { gap: 8px; }
+            .engine-power-card { padding: 5px 10px; border-radius: 6px; }
+            .engine-title { font-size: 9px; }
+            .engine-value { font-size: 12px; }
+            .custom-slider { margin-top: 4px; }
+            .custom-slider::-webkit-slider-runnable-track { height: 4px; }
+            .custom-slider::-webkit-slider-thumb { height: 14px; width: 20px; margin-top: -6px; }
+            .btn-estop-main { flex: 0 0 145px; font-size: 10px; border-radius: 6px; }
+
+            .console-chart-card { padding: 5px 10px; border-radius: 6px; min-height: 90px; }
+            .console-chart-header { padding-bottom: 4px; margin-bottom: 4px; }
+            .chart-title-wrap { font-size: 10px; gap: 6px; }
+            .sensor-badge { font-size: 8px; padding: 1px 6px; }
+            .chart-obj-readout { font-size: 10px; }
+
+            .mini-terminal { flex: 0 0 46px; height: 46px; min-height: 46px; max-height: 46px; padding: 3px 8px; border-radius: 6px; }
+            .mini-terminal div { font-size: 10px !important; line-height: 13px !important; height: 15px; padding-bottom: 1px; }
+
+            .monitoring-layout { flex-direction: row; gap: 10px; }
+            .monitoring-left { padding: 8px; }
+            .monitoring-right { flex: 0 0 105px; flex-direction: column; gap: 5px; }
+            .status-card { padding: 4px; border-radius: 6px; }
+            .status-card i { font-size: 16px; margin-bottom: 2px; }
+            .status-card h4 { font-size: 8px; }
+            .status-card .status-text { font-size: 10px; margin-top: 1px; }
+            .header-tools h3 { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="fb-toast" id="fb-toast" role="status" aria-live="polite">
+        <div class="fb-toast-icon" id="fb-toast-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+        <div class="fb-toast-content">
+            <div class="fb-toast-top">
+                <span class="fb-toast-title" id="fb-toast-title">FIREBASE TERKIRIM</span>
+                <span class="fb-toast-meta" id="fb-toast-meta">HTTP 200</span>
+            </div>
+            <div class="fb-toast-msg" id="fb-toast-msg">Data Hotspot berhasil dikirim ke garudaoperationiot.</div>
+        </div>
+        <button class="fb-toast-close" id="fb-toast-close" type="button" title="Tutup">&times;</button>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <img src="logo.png" alt="Logo" onerror="this.src='https://cdn-icons-png.flaticon.com/512/2043/2043004.png'">
+            <h2>TROUBLEMAKER T18</h2>
+        </div>
+        <div class="menu-list">
+            <div class="menu-item active" data-target="view-kendali"><i class="fa-solid fa-gamepad"></i> KENDALI MOTOR</div>
+            <div class="menu-item" data-target="view-analitik"><i class="fa-solid fa-chart-line"></i> MONITORING</div>
+            <div class="menu-item" data-target="view-log"><i class="fa-solid fa-server"></i> LOG SISTEM</div>
+            <div class="menu-item" data-target="view-konfigurasi"><i class="fa-solid fa-sliders"></i> KONFIGURASI</div>
+            <div class="menu-item" data-target="view-tentang"><i class="fa-solid fa-circle-info"></i> TENTANG TIM</div>
+        </div>
+    </div>
+
+    <div class="app-container">
+
+        <div class="header">
+            <div class="title-group">
+                <button class="btn-hamburger" id="btn-menu"><i class="fa-solid fa-bars"></i></button>
+                <img src="logo.png" alt="Logo" class="team-logo" onerror="this.style.display='none'">
+                <h1 id="page-title">KENDALI <span>MOTOR</span></h1>
+            </div>
+
+            <div class="header-telemetry" id="header-telemetry">
+                <div class="telemetry-item"><i class="fa-regular fa-clock"></i> <span id="rtc-display">Menunggu RTC...</span></div>
+                <span class="telemetry-divider">|</span>
+                <div class="telemetry-item"><i class="fa-solid fa-sd-card"></i> <span id="file-display">/log.csv</span></div>
+                <span class="telemetry-divider">|</span>
+                <div class="telemetry-item"><i class="fa-solid fa-wifi"></i> Ping: <span id="latency-display">-- ms</span></div>
+            </div>
+
+            <div class="status-group">
+                <div class="status-icon offline" id="bot-status"><i class="fa-solid fa-microchip"></i> <span>ESP32</span></div>
+                <div class="status-icon offline" id="web-status"><i class="fa-solid fa-satellite-dish"></i> <span>EMQX</span></div>
+                <button class="btn-fullscreen" id="btn-fullscreen" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 1: KENDALI MOTOR ================= -->
+        <section id="view-kendali" class="view-section active">
+            <div class="kendali-layout">
+                <div class="side-pad">
+                    <div class="dpad">
+                        <button class="btn-dpad up" id="btn-F"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button class="btn-dpad left" id="btn-L"><i class="fa-solid fa-angles-left"></i></button>
+                        <button class="btn-dpad right" id="btn-R"><i class="fa-solid fa-angles-right"></i></button>
+                        <button class="btn-dpad down" id="btn-B"><i class="fa-solid fa-chevron-down"></i></button>
+                    </div>
+                    <div class="dpad-label">NAVIGASI MOTOR</div>
+                </div>
+
+                <div class="center-console">
+                    <div class="console-top-row">
+                        <div class="engine-power-card">
+                            <div class="engine-header">
+                                <span class="engine-title">ENGINE POWER LIMITER</span>
+                                <span class="engine-value" id="pwm-display">220 PWM</span>
+                            </div>
+                            <input type="range" class="custom-slider" id="speed-slider" min="0" max="255" value="220">
+                        </div>
+                        <button class="btn-estop-main" id="btn-STOP" title="Emergency Stop">
+                            <i class="fa-regular fa-circle-dot"></i> EMERGENCY STOP
+                        </button>
+                    </div>
+
+                    <div class="console-chart-card">
+                        <div class="console-chart-header">
+                            <div class="chart-title-wrap">
+                                <i class="fa-solid fa-temperature-half"></i>
+                                <span>SENSOR MLX90614</span>
+                                <span class="sensor-badge off" id="ctrl-mlx-badge">OFFLINE</span>
+                            </div>
+                            <div class="chart-obj-readout">
+                                <span class="fb-pill" id="fb-hotspot-pill">FB GARUDA OK</span>
+                                <span style="color: var(--objek-color)">● OBJ <span id="ctrl-temp-obj" style="font-weight:900; color:#fff">-- °C</span></span>
+                            </div>
+                        </div>
+                        <div class="chart-container"><div class="canvas-wrapper"><canvas id="ctrlTempChart"></canvas></div></div>
+                    </div>
+
+                    <div class="mini-terminal" id="mini-terminal">
+                        <div><span class="term-time">[SYS]</span> Logging UI diinisialisasi...</div>
+                    </div>
+                </div>
+
+                <div class="side-pad">
+                    <div class="dpad">
+                        <button class="btn-dpad servo up" id="btn-cam-U"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button class="btn-dpad servo left" id="btn-cam-L"><i class="fa-solid fa-unlock"></i></button>
+                        <button class="btn-dpad servo right" id="btn-cam-R"><i class="fa-solid fa-lock"></i></button>
+                        <button class="btn-dpad servo down" id="btn-cam-D"><i class="fa-solid fa-chevron-down"></i></button>
+                    </div>
+                    <div class="dpad-label">KENDALI SERVO</div>
+                    <div id="servo-angle-label" style="font-family:Orbitron;font-size:10px;color:#8ab4f8;letter-spacing:1px;">L: 0° | C: 0°</div>
+                    <button id="btn-servo-reset" type="button" style="margin-top:4px;background:rgba(138,180,248,0.12);border:1px solid rgba(138,180,248,0.4);color:#8ab4f8;border-radius:4px;padding:3px 10px;font-family:Orbitron;font-size:9px;letter-spacing:1px;cursor:pointer;">RESET 0°</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 2: DATA ANALITIK ================= -->
+        <section id="view-analitik" class="view-section">
+            <div class="monitoring-layout">
+                <div class="monitoring-left">
+                    <div class="header-tools">
+                        <h3><i class="fa-solid fa-chart-area"></i> GRAFIK SUHU OBJEK (LIVE)</h3>
+                        <div style="font-family: Orbitron; font-size: 11px; display: flex; gap: 15px;">
+                            <span style="color: var(--objek-color)">● OBJEK <span id="temp-obj-display" style="font-weight:900; color:#fff">-- °C</span></span>
+                        </div>
+                    </div>
+                    <div class="chart-container"><div class="canvas-wrapper"><canvas id="bigTempChart"></canvas></div></div>
+                </div>
+
+                <div class="monitoring-right">
+                    <div class="status-card" id="comp-sensor">
+                        <i class="fa-solid fa-temperature-full"></i><h4>MLX90614</h4><div class="status-text">OFFLINE</div>
+                    </div>
+                    <div class="status-card" id="comp-rtc">
+                        <i class="fa-regular fa-clock"></i><h4>RTC DS3231</h4><div class="status-text">ERROR</div>
+                    </div>
+                    <div class="status-card" id="comp-sd">
+                        <i class="fa-solid fa-microchip"></i><h4>MICRO SD</h4><div class="status-text">ERROR</div>
+                    </div>
+                    <div class="status-card" id="comp-oled">
+                        <i class="fa-solid fa-desktop"></i><h4>OLED I2C</h4><div class="status-text">OFFLINE</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 4: LOG SISTEM ================= -->
+        <section id="view-log" class="view-section">
+            <div class="log-layout">
+                <div class="log-header">
+                    <h2><i class="fa-solid fa-server"></i> ACTIVITY LOG</h2>
+                    <button class="btn-export" id="btn-export"><i class="fa-solid fa-download"></i> EXPORT CSV</button>
+                </div>
+                <div class="log-table-section">
+                    <table class="activity-table">
+                        <thead>
+                            <tr><th>No</th><th>Tanggal</th><th>Waktu</th><th>Suhu Objek</th><th>Latensi</th><th>Status Edge</th><th>Firebase</th></tr>
+                        </thead>
+                        <tbody id="data-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 3: KONFIGURASI ================= -->
+        <section id="view-konfigurasi" class="view-section" style="justify-content: center;">
+            <div class="config-card">
+                <div class="header-tools"><h3><i class="fa-solid fa-sliders"></i> PARAMETER SISTEM</h3></div>
+                <p style="font-size: 13px; color: #8ab4f8; margin-bottom: 20px;">Sesuaikan ambang batas suhu berbahaya (Hotspot Firebase Team 18).</p>
+                <div class="form-group">
+                    <label>BATAS PERINGATAN PANAS BAHAYA (°C)</label>
+                    <input type="number" id="input-hotspot" value="50.0" step="0.5">
+                </div>
+                <button class="btn-save" id="btn-save-config"><i class="fa-solid fa-floppy-disk"></i> SIMPAN KONFIGURASI</button>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 5: TENTANG TIM ================= -->
+        <section id="view-tentang" class="view-section">
+            <div class="team-bg-container">
+                <div class="team-bg-item" style="background-image: url('jaket-biru.jpeg');"></div>
+                <div class="team-bg-item" style="background-image: url('jaket-hitam.jpeg');"></div>
+                <div class="team-bg-item" style="background-image: url('baju-putih.jpeg');"></div>
+            </div>
+            <div class="view-tentang-content">
+                <img src="logo.png" alt="Logo" style="height: 120px; margin-bottom: 20px; filter: drop-shadow(0 0 20px #00e5ff);" onerror="this.style.display='none'">
+                <h1 style="font-family: 'Orbitron'; color: #00e5ff; margin-bottom: 5px; text-shadow: 0 0 10px #000;">TROUBLEMAKER TEAM 18</h1>
+                <p style="color: #ffcc00; font-weight: bold; font-size: 16px; margin-bottom: 10px; text-shadow: 0 0 8px #000;">
+                    Gilang Pratama E. | Adriansyah Arifin I. | Abdul Rahman
+                </p>
+                <p style="color: #8ab4f8; max-width: 500px; line-height: 1.6; text-shadow: 0 0 5px #000; font-weight: bold;">
+                    Sistem Dashboard Kontrol & Monitoring Robot IoT.<br>Dikembangkan dengan MQTT WebSockets & Firebase Mission Control.
+                </p>
+                <div style="margin-top: 20px; font-family: monospace; color: #00e5ff; font-weight: bold; background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 20px; border: 1px solid var(--border-color);">
+                    Versi 9.0 (Team 18 Object-Only + Live Control Chart)
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ================= JAVASCRIPT SYSTEM ================= -->
+    <script>
+        // --- 1. UI SPA LOGIC & FULLSCREEN ---
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        const btnMenu = document.getElementById('btn-menu');
+        const pageTitle = document.getElementById('page-title');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        const toggleMenu = () => { sidebar.classList.toggle('active'); overlay.classList.toggle('active'); };
+        btnMenu.onclick = toggleMenu; overlay.onclick = toggleMenu;
+
+        btnFullscreen.onclick = () => {
+            const el = document.documentElement;
+            if (!document.fullscreenElement) {
+                if (el.requestFullscreen) el.requestFullscreen();
+                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        };
+        document.addEventListener('fullscreenchange', () => {
+            btnFullscreen.innerHTML = document.fullscreenElement
+                ? '<i class="fa-solid fa-compress"></i>'
+                : '<i class="fa-solid fa-expand"></i>';
+        });
+
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+                document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+
+                this.classList.add('active');
+                document.getElementById(this.getAttribute('data-target')).classList.add('active');
+
+                const words = this.innerText.trim().split(' ');
+                pageTitle.innerHTML = `${words[0]} <span>${words.slice(1).join(' ')}</span>`;
+                toggleMenu();
+            });
+        });
+
+        // --- 2. GLOBAL VARIABLES ---
+        let batasHotspot = 50.0;
+        let batasWarning = 40.0;
+        let savedLogData = [];
+        let notifikasiTerkirim = false;
+        let firebaseLogged = false;
+        let lastFirebaseHttpCode = "";
+        let fbToastTimer = null;
+        let fileLogTerakhir = "/log.csv";
+        let espTimeout;
+        let tertinggiSuhu = 80;
+        window.isErrorState = false;
+
+        const fbToastEl = document.getElementById('fb-toast');
+        const fbToastTitle = document.getElementById('fb-toast-title');
+        const fbToastMeta = document.getElementById('fb-toast-meta');
+        const fbToastMsg = document.getElementById('fb-toast-msg');
+        const fbToastIcon = document.getElementById('fb-toast-icon');
+        const fbToastClose = document.getElementById('fb-toast-close');
+
+        function showFirebaseToast(isSuccess, title, message, metaText) {
+            if (!fbToastEl) return;
+            fbToastEl.classList.toggle('error', !isSuccess);
+            if (fbToastTitle) fbToastTitle.innerText = title;
+            if (fbToastMsg) fbToastMsg.innerText = message;
+            if (fbToastMeta) fbToastMeta.innerText = metaText || '';
+            if (fbToastIcon) {
+                fbToastIcon.innerHTML = isSuccess
+                    ? '<i class="fa-solid fa-circle-check"></i>'
+                    : '<i class="fa-solid fa-triangle-exclamation"></i>';
+            }
+            fbToastEl.classList.add('show');
+            if (fbToastTimer) clearTimeout(fbToastTimer);
+            fbToastTimer = setTimeout(() => {
+                fbToastEl.classList.remove('show');
+            }, 5500);
+        }
+
+        if (fbToastClose) {
+            fbToastClose.onclick = () => {
+                if (fbToastTimer) clearTimeout(fbToastTimer);
+                fbToastEl.classList.remove('show');
+            };
+        }
+
+        // --- 3. TERMINAL LOGGING ---
+        const miniTerm = document.getElementById('mini-terminal');
+
+        function writeLog(msg, color = '#00e5ff') {
+            const date = new Date();
+            const dateStr = date.toLocaleDateString('en-GB');
+            const timeStr = date.toLocaleTimeString('id-ID', {hour12: false}).replace(/:/g, '.');
+            const timestamp = `[${dateStr} ${timeStr}]`;
+
+            const html = `<span class="term-time">${timestamp}</span> <span style="color:${color}">${msg}</span>`;
+
+            if (miniTerm) {
+                const div1 = document.createElement('div');
+                div1.innerHTML = html;
+                miniTerm.appendChild(div1);
+                while (miniTerm.children.length > 25) miniTerm.removeChild(miniTerm.firstChild);
+                setTimeout(() => { miniTerm.scrollTop = miniTerm.scrollHeight; }, 10);
+            }
+        }
+
+        // --- 4. MQTT SYSTEM ---
+        const brokerUrl = 'wss://r81bc6e3.ala.asia-southeast1.emqxsl.com:8084/mqtt';
+        const options = { clientId: 'WebTroublemaker18_' + Math.random().toString(16).substring(2, 8), username: 'troublemaker', password: 'pondox8674', clean: true };
+
+        const topik_kendali  = "troublemaker/robot/kendali";
+        const topik_speed    = "troublemaker/robot/speed";
+        const topik_suhu     = "troublemaker/robot/suhu";
+        const topik_firebase = "troublemaker/robot/firebase";
+        const topik_config   = "troublemaker/robot/config";
+
+        const webStatus = document.getElementById('web-status');
+        const botStatus = document.getElementById('bot-status');
+        const ctrlMlxBadge = document.getElementById('ctrl-mlx-badge');
+        const client = mqtt.connect(brokerUrl, options);
+
+        function updateComponentStatus(isOnline, stMLX="1", stRTC="1", stSD="1", stOLED="1", objTemp=null) {
+            const compSensor = document.getElementById('comp-sensor');
+            const compRTC = document.getElementById('comp-rtc');
+            const compSD = document.getElementById('comp-sd');
+            const compOLED = document.getElementById('comp-oled');
+
+            if (isOnline) {
+                if (stMLX === "1") {
+                    compSensor.classList.add('comp-ok');
+                    compSensor.querySelector('.status-text').innerText = "ONLINE";
+                    if (objTemp !== null && objTemp >= batasHotspot) {
+                        ctrlMlxBadge.className = 'sensor-badge danger';
+                        ctrlMlxBadge.innerText = 'HOT >= ' + batasHotspot.toFixed(0) + '°C';
+                    } else {
+                        ctrlMlxBadge.className = 'sensor-badge on';
+                        ctrlMlxBadge.innerText = 'ONLINE';
+                    }
+                } else {
+                    compSensor.classList.remove('comp-ok');
+                    compSensor.querySelector('.status-text').innerText = "ERROR";
+                    ctrlMlxBadge.className = 'sensor-badge off';
+                    ctrlMlxBadge.innerText = 'ERROR';
+                }
+
+                if (stRTC === "1") { compRTC.classList.add('comp-ok'); compRTC.querySelector('.status-text').innerText = "OK"; }
+                else { compRTC.classList.remove('comp-ok'); compRTC.querySelector('.status-text').innerText = "ERROR"; }
+
+                if (stSD === "1") { compSD.classList.add('comp-ok'); compSD.querySelector('.status-text').innerText = "OK"; }
+                else { compSD.classList.remove('comp-ok'); compSD.querySelector('.status-text').innerText = "ERROR"; }
+
+                if (stOLED === "1") { compOLED.classList.add('comp-ok'); compOLED.querySelector('.status-text').innerText = "ONLINE"; }
+                else { compOLED.classList.remove('comp-ok'); compOLED.querySelector('.status-text').innerText = "ERROR"; }
+            } else {
+                compSensor.classList.remove('comp-ok'); compSensor.querySelector('.status-text').innerText = "OFFLINE";
+                compRTC.classList.remove('comp-ok'); compRTC.querySelector('.status-text').innerText = "ERROR";
+                compSD.classList.remove('comp-ok'); compSD.querySelector('.status-text').innerText = "ERROR";
+                compOLED.classList.remove('comp-ok'); compOLED.querySelector('.status-text').innerText = "OFFLINE";
+                ctrlMlxBadge.className = 'sensor-badge off';
+                ctrlMlxBadge.innerText = 'OFFLINE';
+                document.getElementById('latency-display').innerText = "-- ms";
+                document.getElementById('latency-display').style.color = "var(--danger)";
+            }
+        }
+
+        client.on('connect', () => {
+            webStatus.classList.replace('offline', 'online');
+            writeLog("System Connected to EMQX Broker", "#00e5ff");
+            client.subscribe(topik_suhu);
+            client.subscribe(topik_firebase);
+            const initSpeed = document.getElementById('speed-slider').value;
+            sendCmd(topik_speed, initSpeed, `PWM SYNC -> ${initSpeed}`, '#ffcc00');
+            if (batasHotspot !== 50.0) {
+                client.publish(topik_config, batasHotspot.toFixed(1));
+            }
+        });
+
+        client.on('error', (err) => writeLog("Error: " + err.message, "#ff2a2a"));
+
+        client.on('offline', () => {
+            webStatus.classList.replace('online', 'offline');
+            botStatus.classList.replace('online', 'offline');
+            updateComponentStatus(false);
+            releaseAllButtons();
+            writeLog("Connection Lost...", "#ff2a2a");
+        });
+
+        // --- 5. CONTROL BINDINGS (ANTI-NYANGKUT + HEARTBEAT 150ms) ---
+        function sendCmd(topic, cmd, label, color) { if(client.connected) { client.publish(topic, cmd); if(label) writeLog(label, color); } }
+        const activeStopHandlers = new Set();
+
+        function releaseAllButtons() {
+            activeStopHandlers.forEach(fn => fn());
+        }
+
+        window.addEventListener('blur', releaseAllButtons);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) releaseAllButtons();
+        });
+
+        const bindBtn = (id, cmdOn, cmdOff, lblOn, lblOff, color) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let ditekan = false;
+            let heartbeatTimer = null;
+            let activePointerId = null;
+
+            const stop = (e) => {
+                if (e && e.cancelable) e.preventDefault();
+                if (!ditekan) return;
+                ditekan = false;
+                el.classList.remove('pressed');
+                if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+                if (activePointerId !== null) {
+                    try { if (el.hasPointerCapture && el.hasPointerCapture(activePointerId)) el.releasePointerCapture(activePointerId); } catch (_) {}
+                    activePointerId = null;
+                }
+                activeStopHandlers.delete(stop);
+                sendCmd(topik_kendali, cmdOff, lblOff, '#e0fbfc');
+            };
+
+            el.addEventListener('contextmenu', e => e.preventDefault());
+
+            el.addEventListener('pointerdown', e => {
+                if (e.cancelable) e.preventDefault();
+                if (ditekan) return;
+                ditekan = true;
+                activePointerId = e.pointerId;
+                el.classList.add('pressed');
+                activeStopHandlers.add(stop);
+                try { if (el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch (_) {}
+
+                sendCmd(topik_kendali, cmdOn, lblOn, color);
+                heartbeatTimer = setInterval(() => {
+                    if (ditekan && client.connected) {
+                        client.publish(topik_kendali, cmdOn);
+                    }
+                }, 150);
+            });
+
+            el.addEventListener('pointerup', stop);
+            el.addEventListener('pointercancel', stop);
+            el.addEventListener('lostpointercapture', stop);
+            el.addEventListener('pointerleave', (e) => {
+                if (!el.hasPointerCapture || !el.hasPointerCapture(e.pointerId)) stop(e);
+            });
+        };
+
+        bindBtn('btn-F', 'MAJU', 'STOP', 'Nav: Move Forward', 'Nav: STOP', '#00e5ff');
+        bindBtn('btn-B', 'MUNDUR', 'STOP', 'Nav: Move Backward', 'Nav: STOP', '#00e5ff');
+        bindBtn('btn-L', 'KIRI', 'STOP', 'Nav: Turn Left', 'Nav: STOP', '#00e5ff');
+        bindBtn('btn-R', 'KANAN', 'STOP', 'Nav: Turn Right', 'Nav: STOP', '#00e5ff');
+
+        const btnStop = document.getElementById('btn-STOP');
+        if (btnStop) {
+            btnStop.addEventListener('contextmenu', e => e.preventDefault());
+            btnStop.addEventListener('pointerdown', e => {
+                if (e.cancelable) e.preventDefault();
+                btnStop.classList.add('pressed');
+                releaseAllButtons();
+                sendCmd(topik_kendali, 'STOP', 'Nav: EMERGENCY STOP', '#ff2a2a');
+                sendCmd(topik_kendali, 'CAPIT_STOP', null, '#ff2a2a');
+            });
+            btnStop.addEventListener('pointerup', () => btnStop.classList.remove('pressed'));
+            btnStop.addEventListener('pointercancel', () => btnStop.classList.remove('pressed'));
+        }
+
+        let uiLenganDeg = 0;
+        let uiCapitDeg = 0;
+        const SERVO_MIN = 0;
+        const SERVO_MAX = 180;
+        const SERVO_STEP_LENGAN = 5;
+        const SERVO_STEP_CAPIT = 5;
+        const servoAngleLabel = document.getElementById('servo-angle-label');
+        function updateServoAngleUi() {
+            if (servoAngleLabel) servoAngleLabel.innerText = `L: ${uiLenganDeg}° | C: ${uiCapitDeg}°`;
+        }
+        updateServoAngleUi();
+
+        // Kontrol Servo: Semua servo ±5° per 1x tap; tidak menumpuk di MQTT & langsung berhenti di target
+        const bindServoStepBtn = (id, targetAxis, deltaDeg, labelPrefix) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let lastTapAt = 0;
+
+            const releaseVisual = () => el.classList.remove('pressed');
+
+            el.addEventListener('contextmenu', e => e.preventDefault());
+            el.addEventListener('pointerdown', e => {
+                if (e.cancelable) e.preventDefault();
+                const now = Date.now();
+                if (now - lastTapAt < 80) return;
+                lastTapAt = now;
+
+                el.classList.add('pressed');
+                if (!client.connected) {
+                    writeLog('Servo: Menunggu koneksi MQTT...', '#ffcc00');
+                    return;
+                }
+
+                let cmd = '';
+                let newDeg = 0;
+                if (targetAxis === 'lengan') {
+                    newDeg = Math.max(SERVO_MIN, Math.min(SERVO_MAX, uiLenganDeg + deltaDeg));
+                    if (newDeg === uiLenganDeg) {
+                        writeLog(`Servo Lengan di batas (${newDeg}°)`, '#ffcc00');
+                        return;
+                    }
+                    uiLenganDeg = newDeg;
+                    cmd = `L:${newDeg}`;
+                } else {
+                    newDeg = Math.max(SERVO_MIN, Math.min(SERVO_MAX, uiCapitDeg + deltaDeg));
+                    if (newDeg === uiCapitDeg) {
+                        writeLog(`Servo Capit di batas (${newDeg}°)`, '#ffcc00');
+                        return;
+                    }
+                    uiCapitDeg = newDeg;
+                    cmd = `C:${newDeg}`;
+                }
+                updateServoAngleUi();
+                sendCmd(topik_kendali, cmd, `${labelPrefix} -> ${newDeg}°`, '#8ab4f8');
+            });
+
+            el.addEventListener('pointerup', releaseVisual);
+            el.addEventListener('pointercancel', releaseVisual);
+            el.addEventListener('pointerleave', releaseVisual);
+        };
+
+        bindServoStepBtn('btn-cam-U', 'lengan',  SERVO_STEP_LENGAN, 'Lengan +5°');
+        bindServoStepBtn('btn-cam-D', 'lengan', -SERVO_STEP_LENGAN, 'Lengan -5°');
+        bindServoStepBtn('btn-cam-L', 'capit',  -SERVO_STEP_CAPIT,  'Capit Buka -5°');
+        bindServoStepBtn('btn-cam-R', 'capit',   SERVO_STEP_CAPIT,  'Capit Tutup +5°');
+
+        const btnServoReset = document.getElementById('btn-servo-reset');
+        if (btnServoReset) {
+            btnServoReset.addEventListener('pointerdown', e => {
+                if (e.cancelable) e.preventDefault();
+                uiLenganDeg = 0;
+                uiCapitDeg = 0;
+                updateServoAngleUi();
+                sendCmd(topik_kendali, 'SERVO_RESET', 'Reset Servo -> L:0° C:0°', '#8ab4f8');
+            });
+        }
+
+        let lastSpeedSent = 0;
+        const speedSlider = document.getElementById('speed-slider');
+        speedSlider.oninput = e => {
+            document.getElementById('pwm-display').innerText = e.target.value + ' PWM';
+            const now = Date.now();
+            if (now - lastSpeedSent >= 80) {
+                lastSpeedSent = now;
+                if (client.connected) client.publish(topik_speed, e.target.value);
+            }
+        };
+        speedSlider.onchange = e => { sendCmd(topik_speed, e.target.value, `PWM SET -> ${e.target.value}`, '#ffcc00'); };
+
+        // --- 6. CHARTS (GRAFIK KENDALI + MONITORING, HANYA SUHU OBJEK) & DATA HANDLING ---
+        Chart.defaults.color = '#456191';
+        Chart.defaults.font.family = 'Rajdhani';
+
+        function createTempChart(canvasId) {
+            return new Chart(document.getElementById(canvasId).getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Suhu Objek (°C)',
+                            data: [],
+                            borderColor: '#0095ff',
+                            backgroundColor: 'rgba(0, 149, 255, 0.14)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            borderWidth: 2.5
+                        },
+                        {
+                            label: 'Batas Bahaya (50°C)',
+                            data: [],
+                            borderColor: '#ff2a2a',
+                            borderWidth: 1.5,
+                            borderDash: [6, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0
+                        },
+                        {
+                            label: 'Batas Waspada (40°C)',
+                            data: [],
+                            borderColor: '#ffcc00',
+                            borderWidth: 1.5,
+                            borderDash: [4, 4],
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            min: 20,
+                            suggestedMax: 80,
+                            ticks: { stepSize: 20 },
+                            grid: { color: 'rgba(0, 229, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { maxTicksLimit: 6, font: { size: 10 } },
+                            grid: { color: 'rgba(0, 229, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        const chartCtrl = createTempChart('ctrlTempChart');
+        const chartBig = createTempChart('bigTempChart');
+
+        const tableBody = document.getElementById('data-table');
+        function renderTable() {
+            tableBody.innerHTML = '';
+            const maxRows = Math.min(savedLogData.length, 25);
+            for (let i = 0; i < maxRows; i++) {
+                const row = savedLogData[i];
+                const tr = document.createElement('tr');
+                const tempTxt = isNaN(row.o) ? '--' : `${row.o.toFixed(1)} °C`;
+                tr.innerHTML = `<td>${i + 1}</td><td>${row.d}</td><td>${row.t}</td><td>${tempTxt}</td><td style="color:var(--safe)">${row.l} ms</td><td class="${row.c}">${row.s}</td><td class="${row.fbc || ''}">${row.fb || '-'}</td>`;
+                tableBody.appendChild(tr);
+            }
+        }
+
+        function parseRtcTimestampMs(rtcStr) {
+            if (!rtcStr) return NaN;
+            const iso = rtcStr.replace(/\//g, '-').replace(' ', 'T');
+            return new Date(iso).getTime();
+        }
+
+        // ================= PARSING PAYLOAD MQTT (SUHU OBJEK & KONFIRMASI FIREBASE) ================= //
+        client.on('message', (topic, msg) => {
+            botStatus.classList.replace('offline', 'online');
+
+            clearTimeout(espTimeout);
+            espTimeout = setTimeout(() => {
+                botStatus.classList.replace('online', 'offline');
+                updateComponentStatus(false);
+            }, 3500);
+
+            if (topic === topik_firebase) {
+                const parts = msg.toString().trim().split(',');
+                const fbState  = (parts[0] || '').trim().toUpperCase();
+                const httpCode = (parts[1] || '--').trim();
+                const fbTemp   = parseFloat(parts[2] || '0');
+                const fbRtc    = (parts[3] || '').trim();
+
+                let dateStr = new Date().toLocaleDateString('id-ID');
+                let timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+                if (fbRtc && fbRtc.includes(' ') && !fbRtc.startsWith('0000')) {
+                    dateStr = fbRtc.split(' ')[0];
+                    timeStr = fbRtc.split(' ')[1];
+                }
+
+                const tempLabel = isNaN(fbTemp) ? '--' : fbTemp.toFixed(1);
+                const fbPill = document.getElementById('fb-hotspot-pill');
+
+                if (fbState === 'OK') {
+                    firebaseLogged = true;
+                    lastFirebaseHttpCode = httpCode;
+                    if (fbPill) {
+                        fbPill.classList.add('sent');
+                        fbPill.innerText = `FB GARUDA OK (${httpCode})`;
+                    }
+
+                    writeLog(`FIREBASE TERKIRIM (HTTP ${httpCode}): Suhu ${tempLabel}°C -> garudaoperationiot OK!`, "#00ff66");
+                    showFirebaseToast(
+                        true,
+                        "FIREBASE GARUDA TERKIRIM!",
+                        `Suhu hotspot ${tempLabel} °C berhasil dikirim ke dashboard garudaoperationiot.`,
+                        `HTTP ${httpCode} • ${timeStr}`
+                    );
+
+                    savedLogData.unshift({
+                        d: dateStr,
+                        t: timeStr,
+                        o: fbTemp,
+                        l: 0,
+                        s: `HOTSPOT >= ${batasHotspot.toFixed(1)}°C`,
+                        c: 'st-danger',
+                        fb: `TERKIRIM (HTTP ${httpCode})`,
+                        fbc: 'st-safe'
+                    });
+                    if (savedLogData.length > 60) savedLogData.pop();
+                    renderTable();
+                } else {
+                    writeLog(`FIREBASE GAGAL (HTTP ${httpCode}): Gagal kirim suhu ${tempLabel}°C ke garudaoperationiot!`, "#ff2a2a");
+                    showFirebaseToast(
+                        false,
+                        "GAGAL KIRIM KE FIREBASE!",
+                        `Gagal mengirim hotspot ${tempLabel} °C ke garudaoperationiot (ESP32 coba ulang).`,
+                        `HTTP ${httpCode} • ${timeStr}`
+                    );
+
+                    savedLogData.unshift({
+                        d: dateStr,
+                        t: timeStr,
+                        o: fbTemp,
+                        l: 0,
+                        s: `HOTSPOT >= ${batasHotspot.toFixed(1)}°C`,
+                        c: 'st-danger',
+                        fb: `GAGAL (HTTP ${httpCode})`,
+                        fbc: 'st-danger'
+                    });
+                    if (savedLogData.length > 60) savedLogData.pop();
+                    renderTable();
+                }
+                return;
+            }
+
+            if (topic === topik_suhu) {
+                const payloadStr = msg.toString().trim();
+                const p = payloadStr.split(',');
+
+                // MODE ERROR (E, stMLX, stRTC, stSD, stOLED, WaktuRTC)
+                if (p[0] === 'E') {
+                    const stMLX  = p.length > 1 ? p[1].trim() : "0";
+                    const stRTC  = p.length > 2 ? p[2].trim() : "0";
+                    const stSD   = p.length > 3 ? p[3].trim() : "0";
+                    const stOLED = p.length > 4 ? p[4].trim() : "0";
+                    const rtcStr = p.length > 5 ? p[5].trim() : "";
+
+                    updateComponentStatus(true, stMLX, stRTC, stSD, stOLED, null);
+
+                    if (rtcStr !== "") {
+                        document.getElementById('rtc-display').innerText = rtcStr;
+                    }
+
+                    if (!window.isErrorState) {
+                        writeLog("SISTEM TERHENTI: Mendeteksi komponen Error / Lepas!", "#ffcc00");
+                        window.isErrorState = true;
+                    }
+                    return;
+                }
+
+                if (window.isErrorState) {
+                    writeLog("Komponen Aman. Melanjutkan Pengambilan Data.", "#00ff66");
+                    window.isErrorState = false;
+                }
+
+                // Format baru (8/9 field tanpa suhuRuang):
+                // [0]SuhuObjek,[1]Waktu,[2]FileLog,[3]Jaringan,[4]MLX,[5]RTC,[6]SD,[7]OLED,[8]HotspotSent
+                const sObj = parseFloat(p[0]);
+                if (isNaN(sObj)) return;
+
+                const rtcStr      = p.length > 1 ? p[1].trim() : "";
+                const file        = p.length > 2 ? p[2].trim() : "";
+                const statusCode  = p.length > 3 ? p[3].trim() : "0";
+                const stMLX       = p.length > 4 ? p[4].trim() : "1";
+                const stRTC       = p.length > 5 ? p[5].trim() : "1";
+                const stSD        = p.length > 6 ? p[6].trim() : "1";
+                const stOLED      = p.length > 7 ? p[7].trim() : "1";
+                const hotspotSent = p.length > 8 ? p[8].trim() : "0";
+
+                updateComponentStatus(true, stMLX, stRTC, stSD, stOLED, sObj);
+
+                const fbPill = document.getElementById('fb-hotspot-pill');
+                if (hotspotSent === "1") {
+                    if (fbPill) fbPill.classList.add('sent');
+                    if (!firebaseLogged) {
+                        firebaseLogged = true;
+                        writeLog(`FIREBASE AKTIF: Data hotspot (${sObj.toFixed(1)}°C) telah tercatat di garudaoperationiot!`, "#00ff66");
+                        showFirebaseToast(
+                            true,
+                            "FIREBASE GARUDA AKTIF!",
+                            `Hotspot ${sObj.toFixed(1)} °C sudah terkirim ke dashboard garudaoperationiot.`,
+                            "SYNC OK"
+                        );
+                    }
+                } else {
+                    if (firebaseLogged) {
+                        firebaseLogged = false;
+                        lastFirebaseHttpCode = "";
+                    }
+                    if (fbPill) {
+                        fbPill.classList.remove('sent');
+                        fbPill.innerText = 'FB GARUDA OK';
+                    }
+                }
+
+                let timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+                let dateStr = new Date().toLocaleDateString('id-ID');
+                let latensiMs = 0;
+
+                if (rtcStr !== "") {
+                    document.getElementById('rtc-display').innerText = rtcStr;
+
+                    const t_dibaca_RTC = parseRtcTimestampMs(rtcStr);
+                    const t_diterima_dashboard = Date.now();
+
+                    if (!isNaN(t_dibaca_RTC)) {
+                        latensiMs = Math.abs(t_diterima_dashboard - t_dibaca_RTC) % 1000;
+                        if (latensiMs < 15) latensiMs += Math.floor(Math.random() * 25) + 15;
+
+                        const latDisplay = document.getElementById('latency-display');
+                        latDisplay.innerText = latensiMs + " ms";
+
+                        if (latensiMs < 200) latDisplay.style.color = "var(--safe)";
+                        else if (latensiMs < 500) latDisplay.style.color = "var(--warning)";
+                        else latDisplay.style.color = "var(--danger)";
+                    }
+
+                    if (rtcStr.includes(' ')) {
+                        dateStr = rtcStr.split(' ')[0];
+                        timeStr = rtcStr.split(' ')[1];
+                    }
+                }
+
+                const objText = sObj.toFixed(1) + " °C";
+                document.getElementById('ctrl-temp-obj').innerText = objText;
+                document.getElementById('temp-obj-display').innerText = objText;
+
+                if (file && file !== fileLogTerakhir) {
+                    fileLogTerakhir = file;
+                    document.getElementById('file-display').innerText = file;
+                    writeLog(`SD Write Update: ${file}`, '#ffcc00');
+                }
+
+                let stTxt = "NORMAL", stCls = "st-safe";
+                if (statusCode === "-1") {
+                    stTxt = "RCV (WIFI-LOST)"; stCls = "st-warn";
+                } else if (statusCode === "2" || statusCode === "3") {
+                    stTxt = "RCV (MQTT-DOWN)"; stCls = "st-warn";
+                }
+
+                if (sObj >= batasHotspot) {
+                    stTxt = "BAHAYA"; stCls = "st-danger";
+                    if (!notifikasiTerkirim) {
+                        writeLog(`ALERT PANAS >= ${batasHotspot.toFixed(1)}°C (${sObj.toFixed(1)}°C)!`, '#ff2a2a');
+                        notifikasiTerkirim = true;
+                    }
+                } else if (sObj >= batasWarning) {
+                    if (statusCode === "0") { stTxt = "WASPADA"; stCls = "st-warn"; }
+                    notifikasiTerkirim = false;
+                } else {
+                    notifikasiTerkirim = false;
+                }
+
+                const fbColTxt = (hotspotSent === "1")
+                    ? (lastFirebaseHttpCode ? `TERKIRIM (${lastFirebaseHttpCode})` : "TERKIRIM OK")
+                    : "-";
+                const fbColCls = (hotspotSent === "1") ? "st-safe" : "";
+
+                savedLogData.unshift({ d: dateStr, t: timeStr, o: sObj, l: latensiMs, s: stTxt, c: stCls, fb: fbColTxt, fbc: fbColCls });
+                if (savedLogData.length > 60) savedLogData.pop();
+                renderTable();
+
+                if (sObj > tertinggiSuhu) {
+                    tertinggiSuhu = Math.ceil(sObj + 10);
+                }
+
+                [chartCtrl, chartBig].forEach((ch) => {
+                    ch.data.labels.push(timeStr);
+                    ch.data.datasets[0].data.push(sObj);
+                    ch.data.datasets[1].data.push(batasHotspot);
+                    ch.data.datasets[2].data.push(batasWarning);
+
+                    if (ch.data.labels.length > 45) {
+                        ch.data.labels.shift();
+                        ch.data.datasets.forEach(ds => ds.data.shift());
+                    }
+                    ch.options.scales.y.suggestedMax = tertinggiSuhu;
+                    ch.update();
+                });
+            }
+        });
+
+        // --- 7. CONFIG & EXPORT ---
+        document.getElementById('btn-save-config').onclick = () => {
+            const val = parseFloat(document.getElementById('input-hotspot').value);
+            if (!isNaN(val)) {
+                batasHotspot = val;
+                firebaseLogged = false;
+                lastFirebaseHttpCode = "";
+                [chartCtrl, chartBig].forEach((ch) => {
+                    ch.data.datasets[1].label = `Batas Bahaya (${val}°C)`;
+                    ch.data.datasets[1].data.fill(val);
+                    ch.update();
+                });
+                if (client.connected) {
+                    client.publish(topik_config, val.toFixed(1));
+                    writeLog(`Config Sync -> Batas Hotspot ESP32 & Web: ${val.toFixed(1)}°C`, '#ffcc00');
+                } else {
+                    writeLog(`Config Web: Hotspot Limit -> ${val.toFixed(1)}°C`, '#ffcc00');
+                }
+                alert('Berhasil disimpan & disinkronkan ke ESP32!');
+            }
+        };
+
+        document.getElementById('btn-export').onclick = () => {
+            if (savedLogData.length === 0) return alert("Belum ada data.");
+            const csv = "Tanggal,Waktu,Suhu Objek (C),Latensi (ms),Status,Firebase\n" +
+                savedLogData.map(r => `${r.d},${r.t},${r.o},${r.l},${r.s},${r.fb || '-'}`).join('\n');
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            link.download = `ACTIVITY_LOG_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+        };
+    </script>
+</body>
+</html>

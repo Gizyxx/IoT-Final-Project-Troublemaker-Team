@@ -1,0 +1,21 @@
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.swp
+.vscode/
+
+# Arduino IDE build & temporary files
+build/
+*.bin
+*.elf
+*.map
+*.hex
+
+# Environment & deployment artifacts
+.env
+.env.local
+.vercel/
+node_modules/
