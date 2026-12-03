@@ -44,6 +44,18 @@
 
 ## System Architecture
 
+<p align="center">
+  <img src="docs/system_architecture.png" alt="Troublemaker Team 18 — Multi-Layer IoT Rescue Robot System Architecture" width="100%" />
+</p>
+
+<details>
+<summary>Interactive Mermaid Architecture View &amp; Layer Breakdown</summary>
+
+- **Layer 01 — Operator & MCC Layer:** Vercel-hosted Web Control Dashboard (`120 ms` mobile gamepad heartbeat, 2-DOF servo sliders, Chart.js telemetry, CSV export), GARUDA Judge Console & Leaderboard, and ESP32-CAM daylight FPV client (`http://troublemaker.local`).
+- **Layer 02 — Cloud & Network Transport:** EMQX Serverless TLS Broker (`MQTTS :8883` / `WSS :8084`), Firebase Realtime Database (`/missions/team14.json`), and low-interference `2.4 GHz HT20` Arena Wi-Fi + `pool.ntp.org` (`GMT+7`).
+- **Layer 03 — Edge Compute (ESP32 Nodes):** Dual-core `troublemaker_2` controller (`Core 0` network/cloud, `Core 1` `10 ms` real-time control + `1 Hz` telemetry) paired with the dedicated `ESP32CAM //revisi10` vision node (`Port 80` unified HTTP + WS pull).
+- **Layer 04 — Hardware & Power Layer:** `100 kHz` I²C sensor/display bus (`MLX90614`, `DS3231`, `SSD1306`), VSPI MicroSD logger (`/logN.csv`), hardware-isolated LEDC motor/servo timers (`T0`, `T1`, `T2`), and `9A` 5V buck converter + `470–1000 µF` ESP32-CAM bulk capacitor.
+
 ```mermaid
 flowchart TB
     subgraph ROBOT ["Robot Hardware Platform"]
@@ -76,6 +88,8 @@ flowchart TB
     EMQX <-->|"WSS TLS :8084"| WEB
     CAM <-->|"Local Wi-Fi Port 80"| FPV
 ```
+
+</details>
 
 ---
 
