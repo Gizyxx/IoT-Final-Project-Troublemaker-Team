@@ -41,24 +41,36 @@ void tampilErrorPeringatan(const char* nama) {
   if (stOLED) {
     tampilErrorCepat();
   }
-  bunyiError();
   delay(1000);
 }
 
 void tampilSistemRealtime() {
+  float curTemp = 0.0f;
+  float curLimit = TEMP_DANGER_LIMIT;
+  bool curFbSent = false;
+  char curWaktu[25];
+
+  portENTER_CRITICAL(&muxData);
+  curTemp = suhuObjek;
+  curLimit = batasSuhuHotspot;
+  curFbSent = hotspotNotified;
+  strncpy(curWaktu, waktuRTC, sizeof(curWaktu) - 1);
+  curWaktu[sizeof(curWaktu) - 1] = '\0';
+  portEXIT_CRITICAL(&muxData);
+
   oled.clearDisplay();
   oled.setTextSize(1);
   oled.setTextColor(SSD1306_WHITE);
   oled.setCursor(7, 0);
-  oled.print(waktuRTC);
+  oled.print(stRTC ? curWaktu : "Menunggu Waktu...");
   oled.setCursor(0, 10);
   oled.print("---------------------");
 
   oled.setCursor(0, 22);
-  oled.printf("OBJEK : %.1f C", suhuObjek);
-  if (suhuObjek >= TEMP_DANGER_LIMIT) {
+  oled.printf("OBJEK : %.1f C", curTemp);
+  if (curTemp >= curLimit) {
     oled.setCursor(86, 22);
-    oled.print(hotspotNotified ? "FB:OK" : "PANAS!");
+    oled.print(curFbSent ? "FB:OK" : "PANAS!");
   }
 
   oled.setCursor(0, 34);
@@ -69,11 +81,11 @@ void tampilSistemRealtime() {
   }
 
   oled.setCursor(0, 44);
-  oled.printf("TIM   : TEAM 18 %s", ntpSynced ? "NTP" : "RTC");
+  oled.printf("TIM   : %s %s", teamIdAktif, ntpSynced ? "NTP" : (stRTC ? "RTC" : "--"));
 
   oled.setCursor(0, 54);
   oled.print("NET   : ");
-  if (statusJaringan == 0) oled.print("ONLINE");
+  if (statusJaringan == 0) oled.printf("ON (%ddBm)", WiFi.RSSI());
   else if (statusJaringan == 2) oled.print("RECONNECT");
   else oled.print("OFFLINE");
 
@@ -103,6 +115,8 @@ void loopTelemetry(void* pvParameters) {
   unsigned long timerTelemetry = 0;
 
   for (;;) {
+    cekTombolResetWiFi();
+
     if (millis() - timerTelemetry >= INTERVAL_DATA) {
       timerTelemetry = millis();
 
@@ -115,14 +129,6 @@ void loopTelemetry(void* pvParameters) {
           tampilErrorCepat();
         } else {
           tampilSistemRealtime();
-        }
-      }
-
-      if (namaError[0] == '\0') {
-        if (stMLX && suhuObjek >= TEMP_DANGER_LIMIT) {
-          bunyiNada(2200, 120);
-        } else {
-          bunyiSimpanData();
         }
       }
     }

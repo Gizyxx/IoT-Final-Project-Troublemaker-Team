@@ -53,13 +53,13 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
       lastPerintahMotorTime = nowMs;
       portEXIT_CRITICAL(&muxKontrol);
     } else if (start[0] == 'L' && start[1] == ':') {
-      int deg = constrain(atoi(start + 2), SERVO_MIN_DEG, SERVO_MAX_DEG);
+      int deg = constrain(atoi(start + 2), SERVO_LENGAN_MIN_DEG, SERVO_LENGAN_MAX_DEG);
       portENTER_CRITICAL(&muxKontrol);
       targetPosLengan = deg;
       lastPerintahServoTime = nowMs;
       portEXIT_CRITICAL(&muxKontrol);
     } else if (start[0] == 'C' && start[1] == ':') {
-      int deg = constrain(atoi(start + 2), SERVO_MIN_DEG, SERVO_MAX_DEG);
+      int deg = constrain(atoi(start + 2), SERVO_CAPIT_MIN_DEG, SERVO_CAPIT_MAX_DEG);
       portENTER_CRITICAL(&muxKontrol);
       targetPosCapit = deg;
       lastPerintahServoTime = nowMs;
@@ -79,25 +79,25 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     } else if (strcmp(start, "CAPIT_NAIK") == 0) {
       portENTER_CRITICAL(&muxKontrol);
       perintahServo = 1;
-      targetPosLengan = constrain(targetPosLengan + SERVO_STEP_LENGAN_DEG, SERVO_MIN_DEG, SERVO_MAX_DEG);
+      targetPosLengan = constrain(targetPosLengan + SERVO_STEP_LENGAN_DEG, SERVO_LENGAN_MIN_DEG, SERVO_LENGAN_MAX_DEG);
       lastPerintahServoTime = nowMs;
       portEXIT_CRITICAL(&muxKontrol);
     } else if (strcmp(start, "CAPIT_TURUN") == 0) {
       portENTER_CRITICAL(&muxKontrol);
       perintahServo = 2;
-      targetPosLengan = constrain(targetPosLengan - SERVO_STEP_LENGAN_DEG, SERVO_MIN_DEG, SERVO_MAX_DEG);
+      targetPosLengan = constrain(targetPosLengan - SERVO_STEP_LENGAN_DEG, SERVO_LENGAN_MIN_DEG, SERVO_LENGAN_MAX_DEG);
       lastPerintahServoTime = nowMs;
       portEXIT_CRITICAL(&muxKontrol);
     } else if (strcmp(start, "CAPIT_BUKA") == 0) {
       portENTER_CRITICAL(&muxKontrol);
       perintahServo = 3;
-      targetPosCapit = constrain(targetPosCapit - SERVO_STEP_CAPIT_DEG, SERVO_MIN_DEG, SERVO_MAX_DEG);
+      targetPosCapit = constrain(targetPosCapit - SERVO_STEP_CAPIT_DEG, SERVO_CAPIT_MIN_DEG, SERVO_CAPIT_MAX_DEG);
       lastPerintahServoTime = nowMs;
       portEXIT_CRITICAL(&muxKontrol);
     } else if (strcmp(start, "CAPIT_TUTUP") == 0) {
       portENTER_CRITICAL(&muxKontrol);
       perintahServo = 4;
-      targetPosCapit = constrain(targetPosCapit + SERVO_STEP_CAPIT_DEG, SERVO_MIN_DEG, SERVO_MAX_DEG);
+      targetPosCapit = constrain(targetPosCapit + SERVO_STEP_CAPIT_DEG, SERVO_CAPIT_MIN_DEG, SERVO_CAPIT_MAX_DEG);
       lastPerintahServoTime = nowMs;
       portEXIT_CRITICAL(&muxKontrol);
     } else {
@@ -111,13 +111,93 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
     Serial.printf("  -> [KECEPATAN] PWM Diatur ke: %d / 255\n", spd);
   } else if (strcmp(topic, "troublemaker/robot/config") == 0) {
     float newLimit = atof(start);
-    if (newLimit >= 20.0 && newLimit <= 200.0) {
+    if (newLimit >= 25.0 && newLimit <= 200.0) {
+      portENTER_CRITICAL(&muxData);
       batasSuhuHotspot = newLimit;
       hotspotNotified = false;
       needFirebaseHotspot = false;
-      Serial.printf("  -> [CONFIG] Batas Suhu Hotspot diubah ke: %.1f C\n", newLimit);
+      float curTemp = suhuObjek;
+      portEXIT_CRITICAL(&muxData);
+      Serial.printf("  -> [CONFIG] Batas Suhu Hotspot diubah ke: %.1f C (suhu saat ini: %.2f C)\n", newLimit, curTemp);
+    } else {
+      Serial.printf("  -> [CONFIG] Nilai batas suhu ditolak (harus 25.0-200.0 C): %s\n", start);
     }
   }
+}
+
+static void taskKirimFirebase(void* pvParameters) {
+  (void)pvParameters;
+
+  float triggerTemp = 0.0f;
+  float curLimit = TEMP_DANGER_LIMIT;
+  bool perluKirim = false;
+  char triggerTime[25];
+  char targetUrl[140];
+
+  portENTER_CRITICAL(&muxData);
+  triggerTemp = (hotspotTriggerTemp > 0.0f) ? hotspotTriggerTemp : suhuObjek;
+  curLimit = batasSuhuHotspot;
+  perluKirim = (needFirebaseHotspot && !hotspotNotified);
+  strncpy(triggerTime, hotspotTriggerTime, sizeof(triggerTime) - 1);
+  triggerTime[sizeof(triggerTime) - 1] = '\0';
+  strncpy(targetUrl, firebaseUrl, sizeof(targetUrl) - 1);
+  targetUrl[sizeof(targetUrl) - 1] = '\0';
+  portEXIT_CRITICAL(&muxData);
+
+  // Guard ganda: batalkan hanya jika flag sudah dicabut / WiFi putus (tetap kirim walau suhu sesaat turun setelah terkonfirmasi 2x)
+  if (!perluKirim || WiFi.status() != WL_CONNECTED) {
+    portENTER_CRITICAL(&muxData);
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
+    vTaskDelete(NULL);
+    return;
+  }
+
+  Serial.printf("[FIREBASE] Mengirim PATCH ke %s (Suhu=%.2f C >= %.1f C | Heap=%u)...\n",
+                targetUrl, triggerTemp, curLimit, (unsigned int)ESP.getFreeHeap());
+
+  WiFiClientSecure fbClient;
+  fbClient.setInsecure();
+  fbClient.setHandshakeTimeout(4);
+
+  HTTPClient http;
+  http.setReuse(false);
+  http.setTimeout(3500);
+  if (!http.begin(fbClient, targetUrl)) {
+    Serial.println("[FIREBASE] Gagal inisialisasi koneksi HTTPS.");
+    portENTER_CRITICAL(&muxData);
+    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "ERR,-1,%.2f,%s", triggerTemp, triggerTime);
+    adaStatusFirebaseMQTT = true;
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
+    vTaskDelete(NULL);
+    return;
+  }
+
+  http.addHeader("Content-Type", "application/json");
+  int httpResponseCode = http.PATCH("{\"hotspot\":true}");
+
+  if (httpResponseCode >= 200 && httpResponseCode < 300) {
+    Serial.printf("[FIREBASE] HTTP Response: %d | Hotspot berhasil dikirim!\n", httpResponseCode);
+    Serial.println(http.getString());
+    portENTER_CRITICAL(&muxData);
+    hotspotNotified = true;
+    needFirebaseHotspot = false;
+    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "OK,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
+    adaStatusFirebaseMQTT = true;
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
+  } else {
+    Serial.printf("[FIREBASE] Gagal mengirim data: %d\n", httpResponseCode);
+    portENTER_CRITICAL(&muxData);
+    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "ERR,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
+    adaStatusFirebaseMQTT = true;
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
+  }
+
+  http.end();
+  vTaskDelete(NULL);
 }
 
 void kirimDataHotspot() {
@@ -126,76 +206,89 @@ void kirimDataHotspot() {
     return;
   }
 
-  float triggerTemp = suhuObjek;
-  char triggerTime[25];
-  strncpy(triggerTime, waktuRTC, sizeof(triggerTime) - 1);
-  triggerTime[sizeof(triggerTime) - 1] = '\0';
-
-  WiFiClientSecure fbClient;
-  fbClient.setInsecure();
-
-  HTTPClient http;
-  http.setTimeout(2500);
-  if (!http.begin(fbClient, FIREBASE_URL)) {
-    Serial.println("[FIREBASE] Gagal inisialisasi koneksi HTTPS.");
-    return;
+  portENTER_CRITICAL(&muxData);
+  bool sudahJalan = firebaseSedangKirim;
+  if (!sudahJalan) {
+    firebaseSedangKirim = true;
   }
+  portEXIT_CRITICAL(&muxData);
 
-  http.addHeader("Content-Type", "application/json");
-  int httpResponseCode = http.PATCH("{\"hotspot\":true}");
+  if (sudahJalan) return;
 
-  char fbStatusMsg[96];
-  if (httpResponseCode >= 200 && httpResponseCode < 300) {
-    hotspotNotified = true;
-    needFirebaseHotspot = false;
-    Serial.printf("[FIREBASE] HTTP Response: %d | Hotspot berhasil dikirim!\n", httpResponseCode);
-    Serial.println(http.getString());
-    snprintf(fbStatusMsg, sizeof(fbStatusMsg), "OK,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
-  } else {
-    Serial.printf("[FIREBASE] Gagal mengirim data: %d\n", httpResponseCode);
-    snprintf(fbStatusMsg, sizeof(fbStatusMsg), "ERR,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
-  }
-
-  http.end();
-
-  if (mqtt.connected()) {
-    mqtt.publish("troublemaker/robot/firebase", fbStatusMsg);
-    mqtt.loop();
+  BaseType_t res = xTaskCreatePinnedToCore(taskKirimFirebase, "TaskFB", 8192, NULL, 1, NULL, 0);
+  if (res != pdPASS) {
+    Serial.println("[FIREBASE] Gagal membuat task HTTPS (heap rendah).");
+    portENTER_CRITICAL(&muxData);
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
   }
 }
 
 void loopKomunikasi(void* pvParameters) {
   espClient.setInsecure();
+  espClient.setHandshakeTimeout(4);
   mqtt.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt.setCallback(mqttCallback);
   mqtt.setBufferSize(1024);
-  mqtt.setKeepAlive(20);
-  mqtt.setSocketTimeout(5);
+  mqtt.setKeepAlive(10);
+  mqtt.setSocketTimeout(2);
 
   String dynamicClientId = String(MQTT_CLIENTID) + "_" + String((uint32_t)ESP.getEfuseMac(), HEX);
   unsigned long lastWifiCheck = 0;
   unsigned long lastMqttCheck = 0;
   unsigned long lastNtpCheck = 0;
   unsigned long lastFirebaseHotspotMs = 0;
+  unsigned long wifiLostSinceMs = 0;
+  bool wifiWasOnline = (WiFi.status() == WL_CONNECTED);
 
   for (;;) {
-    // 1. Cek Koneksi WiFi
+    // 1. Cek Koneksi WiFi (reconnect tunggal cepat 1s + periodik 3.5s tanpa tabrakan AutoReconnect)
     if (WiFi.status() != WL_CONNECTED) {
       statusJaringan = (statusJaringan == -1) ? -1 : 2;
-      if (millis() - lastWifiCheck > 12000) {
-        Serial.printf("[WIFI] Reconnecting ke WiFi '%s'...\n", WIFI_SSID);
-        WiFi.reconnect();
-        lastWifiCheck = millis();
+      if (wifiWasOnline) {
+        wifiWasOnline = false;
+        wifiLostSinceMs = millis();
+        lastWifiCheck = 0;
+        Serial.println("[WIFI] Koneksi terputus! Memulai reconnect cepat...");
+      }
+      unsigned long nowMs = millis();
+      if ((lastWifiCheck == 0 && (nowMs - wifiLostSinceMs >= 1000)) ||
+          (lastWifiCheck != 0 && (nowMs - lastWifiCheck >= 3500))) {
+        lastWifiCheck = nowMs;
+        Serial.println("[WIFI] Reconnecting ke WiFi tersimpan...");
+        if (savedWifiSsid.length() > 0) {
+          WiFi.begin(savedWifiSsid.c_str(), savedWifiPass.c_str());
+        } else {
+          WiFi.begin();
+        }
       }
     } else {
-      // Sinkronkan NTP Wi-Fi di background jika RTC kosong / belum sinkron
+      if (!wifiWasOnline) {
+        wifiWasOnline = true;
+        if (savedWifiSsid.length() == 0 && WiFi.SSID().length() > 0) {
+          savedWifiSsid = WiFi.SSID();
+          savedWifiPass = WiFi.psk();
+        }
+        WiFi.setSleep(false);
+        esp_wifi_set_ps(WIFI_PS_NONE);
+        WiFi.setTxPower(WIFI_POWER_17dBm);
+        lastMqttCheck = 0;
+        Serial.printf("[WIFI] Tersambung! IP: %s | RSSI: %d dBm\n",
+                      WiFi.localIP().toString().c_str(), WiFi.RSSI());
+      }
+      // Sinkronkan NTP Wi-Fi di background jika belum sinkron
       if (!ntpSynced && (millis() - lastNtpCheck > 8000)) {
         lastNtpCheck = millis();
         sinkronkanWaktuNTP(80);
       }
 
-      // Kirim alert Firebase Team 18 jika suhu objek >= 50.0 C
-      if (needFirebaseHotspot && !hotspotNotified && (millis() - lastFirebaseHotspotMs >= INTERVAL_FIREBASE_HOTSPOT_MS)) {
+      // Kirim alert Firebase non-blocking HANYA jika needFirebaseHotspot aktif dan belum terkirim
+      bool perluKirimFB = false;
+      portENTER_CRITICAL(&muxData);
+      perluKirimFB = (needFirebaseHotspot && !hotspotNotified && !firebaseSedangKirim);
+      portEXIT_CRITICAL(&muxData);
+
+      if (perluKirimFB && (millis() - lastFirebaseHotspotMs >= INTERVAL_FIREBASE_HOTSPOT_MS)) {
         lastFirebaseHotspotMs = millis();
         kirimDataHotspot();
       }
@@ -223,12 +316,16 @@ void loopKomunikasi(void* pvParameters) {
       }
     }
 
-    // 3. Thread-Safe: Core 0 memproses pesan masuk sesering mungkin (tiap 2ms) agar servo & motor responsif
+    // 3. Thread-Safe: Core 0 menguras antrian pesan masuk secepat mungkin agar servo & motor bebas lag
     if (mqtt.connected()) {
-      mqtt.loop();
+      for (int i = 0; i < 6; i++) {
+        mqtt.loop();
+      }
 
       char localPayload[160];
       bool perluKirim = false;
+      char localFbStatus[96];
+      bool perluKirimFbStatus = false;
 
       portENTER_CRITICAL(&muxData);
       if (dataSiapKirimMQTT) {
@@ -236,6 +333,12 @@ void loopKomunikasi(void* pvParameters) {
         localPayload[sizeof(localPayload) - 1] = '\0';
         dataSiapKirimMQTT = false;
         perluKirim = true;
+      }
+      if (adaStatusFirebaseMQTT) {
+        strncpy(localFbStatus, fbStatusMsgSiap, sizeof(localFbStatus) - 1);
+        localFbStatus[sizeof(localFbStatus) - 1] = '\0';
+        adaStatusFirebaseMQTT = false;
+        perluKirimFbStatus = true;
       }
       portEXIT_CRITICAL(&muxData);
 
@@ -246,8 +349,13 @@ void loopKomunikasi(void* pvParameters) {
         }
         mqtt.loop();
       }
+      if (perluKirimFbStatus) {
+        mqtt.publish("troublemaker/robot/firebase", localFbStatus);
+        mqtt.loop();
+      }
+      vTaskDelay(pdMS_TO_TICKS(1));
+    } else {
+      vTaskDelay(pdMS_TO_TICKS(2));
     }
-
-    vTaskDelay(pdMS_TO_TICKS(2));
   }
 }

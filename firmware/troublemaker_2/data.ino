@@ -1,30 +1,19 @@
 void buatNamaFileBaru() {
-  Serial.println("[SD] Memindai berkas log di direktori root...");
-  int maxNomor = 0;
+  Serial.println("[SD] Mencari nomor berkas log berikutnya...");
+  bool ditemukan = false;
 
-  File root = SD.open("/");
-  if (root) {
-    int scanGuard = 0;
-    File file = root.openNextFile();
-    while (file && scanGuard < 500) {
-      scanGuard++;
-      String fn = file.name();
-      file.close();
-      int idx = fn.indexOf("log");
-      if (idx < 0) idx = fn.indexOf("LOG");
-      if (idx >= 0) {
-        int dot = fn.lastIndexOf('.');
-        if (dot > idx + 3) {
-          int n = fn.substring(idx + 3, dot).toInt();
-          if (n > maxNomor) maxNomor = n;
-        }
-      }
-      file = root.openNextFile();
+  for (int idx = 1; idx <= 9999; idx++) {
+    snprintf(namaFileLog, sizeof(namaFileLog), "/log%d.csv", idx);
+    if (!SD.exists(namaFileLog)) {
+      ditemukan = true;
+      break;
     }
-    root.close();
   }
 
-  snprintf(namaFileLog, sizeof(namaFileLog), "/log%d.csv", maxNomor + 1);
+  if (!ditemukan) {
+    snprintf(namaFileLog, sizeof(namaFileLog), "/log_extra.csv");
+  }
+
   File f = SD.open(namaFileLog, FILE_WRITE);
   if (f) {
     f.println("Waktu,Suhu Objek,Status");
@@ -39,11 +28,40 @@ void buatNamaFileBaru() {
 }
 
 void simpanDanKirimData() {
-  // 1. Simpan Data ke MicroSD (Lokal) hanya jika kartu terinisialisasi
+  static unsigned long lastSdRetryMs = 0;
+  static byte confirmHotspotCount = 0;
+
+  char curWaktu[25];
+  float curTemp = 0.0f;
+  bool curMlxOk = false;
+  float batasBahaya = TEMP_DANGER_LIMIT;
+
+  portENTER_CRITICAL(&muxData);
+  strncpy(curWaktu, waktuRTC, sizeof(curWaktu) - 1);
+  curWaktu[sizeof(curWaktu) - 1] = '\0';
+  curTemp = suhuObjek;
+  curMlxOk = stMLX;
+  batasBahaya = batasSuhuHotspot;
+  portEXIT_CRITICAL(&muxData);
+
+  // 1. Auto-recovery MicroSD jika sempat terlepas / gagal saat boot (coba tiap 5 detik)
+  if (!stSD && (millis() - lastSdRetryMs >= 5000)) {
+    lastSdRetryMs = millis();
+    SD.end();
+    if (SD.begin(SD_CS, SPI, 4000000)) {
+      buatNamaFileBaru();
+    }
+  }
+
+  // 2. Simpan Data ke MicroSD (Lokal) hanya jika kartu terinisialisasi
   if (stSD && SD.cardType() != CARD_NONE) {
     File f = SD.open(namaFileLog, FILE_APPEND);
     if (f) {
-      f.printf("%s,%.2f,%d\n", waktuRTC, suhuObjek, statusJaringan);
+      if (curMlxOk) {
+        f.printf("%s,%.2f,%d\n", curWaktu, curTemp, statusJaringan);
+      } else {
+        f.printf("%s,ERR,%d\n", curWaktu, statusJaringan);
+      }
       f.close();
       stSD = true;
     } else {
@@ -54,30 +72,56 @@ void simpanDanKirimData() {
     stSD = false;
   }
 
-  // 2. Deteksi Hotspot >= batasSuhuHotspot (default 50.0 C, sinkron dengan menu Konfigurasi Web)
-  float batasBahaya = batasSuhuHotspot;
-  if (stMLX && suhuObjek >= batasBahaya) {
-    Serial.printf("[ALERT] SUHU BAHAYA >= %.1f C (%.2f C)!\n", batasBahaya, suhuObjek);
-    if (!hotspotNotified) {
+  // 3. Deteksi Hotspot >= batasSuhuHotspot (konfirmasi 2x baca berturut-turut; sekali terpicu tetap mencoba kirim walau suhu turun sesaat)
+  bool curHotspotSent = false;
+  portENTER_CRITICAL(&muxData);
+  if (curMlxOk && curTemp >= batasBahaya) {
+    if (confirmHotspotCount < 10) confirmHotspotCount++;
+    if (confirmHotspotCount >= 2 && !hotspotNotified) {
+      if (!needFirebaseHotspot) {
+        hotspotTriggerTemp = curTemp;
+        strncpy(hotspotTriggerTime, curWaktu, sizeof(hotspotTriggerTime) - 1);
+        hotspotTriggerTime[sizeof(hotspotTriggerTime) - 1] = '\0';
+      }
       needFirebaseHotspot = true;
     }
-  } else if (stMLX && hotspotNotified && suhuObjek <= (batasBahaya - 5.0)) {
-    // Histeresis 5 C: jika suhu sudah turun aman, siap kirim ulang bila naik panas lagi saat testing
-    hotspotNotified = false;
+  } else {
+    confirmHotspotCount = 0;
+    if (curMlxOk && hotspotNotified && curTemp <= (batasBahaya - 5.0)) {
+      // Histeresis 5 C: jika suhu sudah turun aman, siap kirim ulang bila naik panas lagi saat testing
+      hotspotNotified = false;
+      needFirebaseHotspot = false;
+    }
+  }
+  curHotspotSent = hotspotNotified;
+  portEXIT_CRITICAL(&muxData);
+
+  if (curMlxOk && curTemp >= batasBahaya) {
+    Serial.printf("[ALERT] SUHU BAHAYA >= %.1f C (%.2f C | konfirmasi=%u)\n",
+                  batasBahaya, curTemp, confirmHotspotCount);
   }
 
-  // 3. Siapkan Payload MQTT (tanpa suhuRuang) secara thread-safe
-  // Urutan: [0]SuhuObjek,[1]Waktu,[2]FileLog,[3]Jaringan,[4]MLX,[5]RTC,[6]SD,[7]OLED,[8]HotspotSent
+  // 4. Siapkan Payload MQTT (termasuk posisi servo aktual L & C) secara thread-safe
+  // Urutan: [0]SuhuObjek,[1]Waktu,[2]FileLog,[3]Jaringan,[4]MLX,[5]RTC,[6]SD,[7]OLED,[8]HotspotSent,[9]PosLengan,[10]PosCapit
+  int curTargetL = 0;
+  int curTargetC = 0;
+  portENTER_CRITICAL(&muxKontrol);
+  curTargetL = targetPosLengan;
+  curTargetC = targetPosCapit;
+  portEXIT_CRITICAL(&muxKontrol);
+
   if (statusJaringan == 0) {
     portENTER_CRITICAL(&muxData);
-    snprintf(payloadMQTTSiap, sizeof(payloadMQTTSiap), "%.2f,%s,%s,%d,%d,%d,%d,%d,%d",
-             suhuObjek, waktuRTC, namaFileLog,
+    snprintf(payloadMQTTSiap, sizeof(payloadMQTTSiap), "%.2f,%s,%s,%d,%d,%d,%d,%d,%d,%d,%d",
+             curTemp, curWaktu, namaFileLog,
              statusJaringan,
-             stMLX ? 1 : 0,
+             curMlxOk ? 1 : 0,
              stRTC ? 1 : 0,
              stSD ? 1 : 0,
              stOLED ? 1 : 0,
-             hotspotNotified ? 1 : 0);
+             curHotspotSent ? 1 : 0,
+             curTargetL,
+             curTargetC);
     dataSiapKirimMQTT = true;
     portEXIT_CRITICAL(&muxData);
   }

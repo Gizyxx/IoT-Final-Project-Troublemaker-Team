@@ -1,3 +1,128 @@
+static void bangunFirebaseUrl(const char* rawTeam) {
+  char clean[18] = "";
+  int j = 0;
+  if (rawTeam != nullptr) {
+    for (int i = 0; rawTeam[i] != '\0' && j < (int)sizeof(clean) - 1; i++) {
+      char c = rawTeam[i];
+      if (isalnum((unsigned char)c) || c == '_' || c == '-') {
+        clean[j++] = (char)tolower((unsigned char)c);
+      }
+    }
+  }
+  clean[j] = '\0';
+
+  if (clean[0] == '\0') {
+    snprintf(teamIdAktif, sizeof(teamIdAktif), "%s", DEFAULT_TEAM_ID);
+  } else {
+    bool allDigits = true;
+    for (int i = 0; clean[i] != '\0'; i++) {
+      if (!isdigit((unsigned char)clean[i])) {
+        allDigits = false;
+        break;
+      }
+    }
+    if (allDigits) {
+      int num = atoi(clean);
+      snprintf(teamIdAktif, sizeof(teamIdAktif), "team%02d", num);
+    } else {
+      snprintf(teamIdAktif, sizeof(teamIdAktif), "%s", clean);
+    }
+  }
+
+  snprintf(firebaseUrl, sizeof(firebaseUrl), "%s%s.json", FIREBASE_BASE_URL, teamIdAktif);
+}
+
+static void muatKonfigurasiTeam(bool& forcePortalOut) {
+  Preferences prefs;
+  prefs.begin("garuda", true);
+  String savedTeam = prefs.getString("team_id", DEFAULT_TEAM_ID);
+  forcePortalOut = prefs.getBool("force_portal", false);
+  prefs.end();
+
+  bangunFirebaseUrl(savedTeam.c_str());
+
+  if (forcePortalOut) {
+    Preferences prefsW;
+    prefsW.begin("garuda", false);
+    prefsW.putBool("force_portal", false);
+    prefsW.end();
+  }
+}
+
+static void simpanKonfigurasiTeam(const char* rawTeam) {
+  char prevTeam[20];
+  snprintf(prevTeam, sizeof(prevTeam), "%s", teamIdAktif);
+  bangunFirebaseUrl(rawTeam);
+
+  if (strcmp(prevTeam, teamIdAktif) != 0) {
+    Preferences prefs;
+    prefs.begin("garuda", false);
+    prefs.putString("team_id", teamIdAktif);
+    prefs.end();
+    Serial.printf("[CONFIG] Nomor urut main disimpan: %s\n", teamIdAktif);
+  }
+  Serial.printf("[FIREBASE] Target URL: %s\n", firebaseUrl);
+}
+
+void picuPortalWiFi() {
+  portENTER_CRITICAL(&muxKontrol);
+  perintahMotor = 0;
+  portEXIT_CRITICAL(&muxKontrol);
+  setupPinMotorAman();
+
+  Preferences prefs;
+  prefs.begin("garuda", false);
+  prefs.putBool("force_portal", true);
+  prefs.end();
+
+  if (stOLED) {
+    oled.clearDisplay();
+    oled.setTextSize(1);
+    oled.setTextColor(SSD1306_WHITE);
+    oled.setCursor(10, 16);
+    oled.println("BUKA WIFI MANAGER");
+    oled.setCursor(10, 34);
+    oled.println("Restart ke Portal...");
+    oled.display();
+  }
+  delay(400);
+  ESP.restart();
+}
+
+void cekTombolResetWiFi() {
+  static unsigned long pressedSince = 0;
+  if (digitalRead(BOOT_BTN_PIN) == LOW) {
+    if (pressedSince == 0) {
+      pressedSince = millis();
+    } else if (millis() - pressedSince >= 2500) {
+      Serial.println("[WIFI-MGR] Tombol BOOT ditahan >2.5s -> Membuka Portal WiFiManager...");
+      picuPortalWiFi();
+    }
+  } else {
+    pressedSince = 0;
+  }
+}
+
+static void onWiFiPortalAP(WiFiManager* myWiFiManager) {
+  Serial.printf("[WIFI-MGR] Portal Aktif! AP: %s | IP: %s\n",
+                myWiFiManager->getConfigPortalSSID().c_str(),
+                WiFi.softAPIP().toString().c_str());
+  if (stOLED) {
+    oled.clearDisplay();
+    oled.setTextSize(1);
+    oled.setTextColor(SSD1306_WHITE);
+    oled.setCursor(0, 4);
+    oled.println("WIFI SETUP PORTAL");
+    oled.println("---------------------");
+    oled.print("AP : ");
+    oled.println(myWiFiManager->getConfigPortalSSID());
+    oled.print("IP : ");
+    oled.println(WiFi.softAPIP());
+    oled.println("Set WiFi & Team No.");
+    oled.display();
+  }
+}
+
 bool sinkronkanWaktuNTP(unsigned long timeoutMs) {
   if (WiFi.status() != WL_CONNECTED) return false;
 
@@ -7,28 +132,17 @@ bool sinkronkanWaktuNTP(unsigned long timeoutMs) {
     ntpConfigured = true;
   }
 
+  // Hanya baca waktu jaringan (SNTP). Penulisan ke hardware RTC dilakukan Core 1 agar I2C bebas bentrok.
   struct tm timeinfo;
   if (getLocalTime(&timeinfo, timeoutMs) && (timeinfo.tm_year + 1900 >= 2024)) {
     ntpSynced = true;
-    snprintf(waktuRTC, sizeof(waktuRTC), "%04d/%02d/%02d %02d:%02d:%02d",
-             timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
-             timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
-
-    // Hanya koreksi RTC dari Wi-Fi NTP jika RTC terdeteksi dan waktunya kosong / melenceng > 10 detik
-    if (rtcHardwareOk) {
-      DateTime cur = rtc.now();
-      DateTime netDt(timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
-                     timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
-      bool rtcInvalid = rtc.lostPower() || cur.year() < 2024 || cur.year() > 2099;
-      long diff = (long)netDt.unixtime() - (long)cur.unixtime();
-      if (diff < 0) diff = -diff;
-
-      if (rtcInvalid || diff > 10) {
-        rtc.adjust(netDt);
-        Serial.println("[RTC] Waktu RTC disinkronkan dari Wi-Fi (NTP).");
-      }
+    if (!rtcHardwareOk || !stRTC) {
+      portENTER_CRITICAL(&muxData);
+      snprintf(waktuRTC, sizeof(waktuRTC), "%04d/%02d/%02d %02d:%02d:%02d",
+               timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
+               timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
+      portEXIT_CRITICAL(&muxData);
     }
-    stRTC = true;
     return true;
   }
   return false;
@@ -48,7 +162,6 @@ void inisialisasiSistemLengkap() {
   if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     stOLED = false;
     Serial.println("[ERROR] OLED tidak terdeteksi pada alamat 0x3C! Lanjut tanpa OLED.");
-    bunyiError();
   } else {
     stOLED = true;
     Serial.println("[INIT] Layar OLED Berhasil!");
@@ -71,7 +184,6 @@ void inisialisasiSistemLengkap() {
       snprintf(waktuRTC, sizeof(waktuRTC), "%04d/%02d/%02d %02d:%02d:%02d",
                now.year(), now.month(), now.day(), now.hour(), now.minute(), now.second());
       Serial.printf("[INIT] RTC DS3231 OK! Waktu tersimpan: %s\n", waktuRTC);
-      bunyiInisialisasi();
     } else {
       // JANGAN pakai rtc.adjust(__DATE__, __TIME__) agar tidak kembali ke waktu compile default
       stRTC = false;
@@ -87,7 +199,6 @@ void inisialisasiSistemLengkap() {
   } else {
     stMLX = true;
     Serial.println("[INIT] MLX90614 OK!");
-    bunyiInisialisasi();
   }
 
   Serial.println("[INIT] Inisialisasi MicroSD...");
@@ -132,11 +243,9 @@ void inisialisasiSistemLengkap() {
       oled.display();
       delay(450);
     }
-    bunyiError();
   } else {
     stSD = true;
     Serial.println("[INIT] MicroSD Berhasil Dibaca!");
-    bunyiInisialisasi();
     buatNamaFileBaru();
 
     if (stOLED) {
@@ -152,54 +261,94 @@ void inisialisasiSistemLengkap() {
     }
   }
 
-  Serial.print("[WIFI-NTP] Menghubungkan ke WiFi: ");
-  Serial.println(WIFI_SSID);
+  Serial.println("[WIFI-MGR] Memulai WiFiManager (AutoConnect)...");
+  pinMode(BOOT_BTN_PIN, INPUT_PULLUP);
+  bool forcePortal = false;
+  muatKonfigurasiTeam(forcePortal);
+
+  if (!forcePortal && digitalRead(BOOT_BTN_PIN) == LOW) {
+    delay(600);
+    if (digitalRead(BOOT_BTN_PIN) == LOW) {
+      forcePortal = true;
+      Serial.println("[WIFI-MGR] Tombol BOOT ditekan saat startup -> Force Portal!");
+    }
+  }
+
   if (stOLED) {
     oled.clearDisplay();
-    oled.setCursor(0, 15);
-    oled.println("Koneksi WiFi...");
-    oled.setCursor(0, 30);
-    oled.println(WIFI_SSID);
+    oled.setCursor(0, 12);
+    oled.println(forcePortal ? "Membuka Portal..." : "Koneksi WiFi...");
+    oled.setCursor(0, 28);
+    oled.printf("Tim: %s", teamIdAktif);
+    oled.setCursor(0, 44);
+    oled.println("Tahan BOOT -> Portal");
     oled.display();
   }
 
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.setAutoReconnect(false);
 
-  int percobaan = 0;
-  while (WiFi.status() != WL_CONNECTED && percobaan < 8) {
-    delay(450);
-    Serial.print(".");
-    percobaan++;
+  {
+    WiFiManager wm;
+    wm.setDebugOutput(false);
+    wm.setConnectTimeout(10);
+    wm.setConfigPortalTimeout(120);
+    wm.setAPCallback(onWiFiPortalAP);
+
+    WiFiManagerParameter customTeamId("team_id", "Nomor Urut Main (cth: team14)", teamIdAktif, 16);
+    wm.addParameter(&customTeamId);
+
+    bool wifiOk = false;
+    if (forcePortal) {
+      wifiOk = wm.startConfigPortal(WIFI_AP_PORTAL_NAME);
+    } else {
+      wifiOk = wm.autoConnect(WIFI_AP_PORTAL_NAME);
+    }
+
+    simpanKonfigurasiTeam(customTeamId.getValue());
+
+    if (!wifiOk && WiFi.status() != WL_CONNECTED) {
+      WiFi.mode(WIFI_STA);
+      WiFi.begin();
+    }
   }
-  Serial.println();
+
+  WiFi.softAPdisconnect(true);
+  WiFi.enableAP(false);
+  WiFi.setAutoReconnect(false);
+  WiFi.setSleep(false);
+  esp_wifi_set_ps(WIFI_PS_NONE);
+  WiFi.setTxPower(WIFI_POWER_17dBm);
 
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("[WIFI-NTP] Terhubung! IP Address: ");
-    Serial.println(WiFi.localIP());
+    savedWifiSsid = WiFi.SSID();
+    savedWifiPass = WiFi.psk();
+    Serial.printf("[WIFI-MGR] Terhubung ke '%s' | IP: %s\n",
+                  WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
     if (stOLED) {
       oled.clearDisplay();
-      oled.setCursor(0, 18);
+      oled.setCursor(0, 10);
       oled.println("WiFi Terhubung!");
-      oled.setCursor(0, 34);
+      oled.setCursor(0, 24);
+      oled.println(WiFi.SSID());
+      oled.setCursor(0, 38);
       oled.println("Ambil waktu NTP...");
       oled.display();
     }
 
     if (sinkronkanWaktuNTP(2500)) {
-      Serial.printf("[NTP] Waktu berhasil disinkronkan dari Wi-Fi: %s\n", waktuRTC);
+      Serial.printf("[NTP] Waktu Wi-Fi OK: %s\n", waktuRTC);
       if (stOLED) {
-        oled.setCursor(0, 50);
+        oled.setCursor(0, 52);
         oled.println("Waktu WiFi OK!");
         oled.display();
       }
-      bunyiInisialisasi();
     } else {
       Serial.println("[NTP] Belum dapat respon NTP, dicoba lagi di background.");
     }
   } else {
-    Serial.println("[WIFI-NTP] WiFi belum terhubung. TaskJaringan akan melanjutkan di background.");
+    Serial.println("[WIFI-MGR] WiFi belum terhubung. TaskJaringan akan melanjutkan di background.");
     if (stOLED) {
       oled.clearDisplay();
       oled.setCursor(0, 20);
@@ -233,6 +382,5 @@ void sinkronisasiWaktuAwal() {
     oled.display();
   }
 
-  bunyiSistemReady();
   delay(350);
 }

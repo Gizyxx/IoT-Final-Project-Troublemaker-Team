@@ -1,6 +1,8 @@
 #pragma once
-
 #include <WiFi.h>
+#include <esp_wifi.h>
+#include <WiFiManager.h>
+#include <Preferences.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <PubSubClient.h>
@@ -14,36 +16,32 @@
 #include <ESP32Servo.h>
 #include <time.h>
 
-// ==========================================
-// KONFIGURASI WIFI, MQTT & FIREBASE (TEAM 18)
-// ==========================================
-const char* WIFI_SSID = "YOUR_WIFI_SSID";
-const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
+// KONFIGURASI WIFI, MQTT & FIREBASE (TEAM 18 - URUT MAIN 14)
 const char* NTP_SERVER = "pool.ntp.org";
 const long GMT_OFFSET = 7 * 3600;  // WIB (GMT+7)
 const char* MQTT_BROKER = "r81bc6e3.ala.asia-southeast1.emqxsl.com";
 const int MQTT_PORT = 8883;
 const char* MQTT_USER = "YOUR_MQTT_USERNAME";
 const char* MQTT_PASS = "YOUR_MQTT_PASSWORD";
-const char* MQTT_CLIENTID = "ESP_Troublemaker_Team18";
+const char* MQTT_CLIENTID = "ESP_Troublemaker_T14";
 
-// Firebase Realtime Database (GARUDA Operation Mission Control Center - Team 18)
-const char* FIREBASE_URL =
-  "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team18.json";
+// Firebase Realtime Database (GARUDA Operation Mission Control Center)
+const char* FIREBASE_BASE_URL =
+  "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/";
+const char* DEFAULT_TEAM_ID = "team14";
+const char* WIFI_AP_PORTAL_NAME = "Troublemaker_T14";
+
 const float TEMP_DANGER_LIMIT = 50.0;
 const unsigned long INTERVAL_FIREBASE_HOTSPOT_MS = 5000;
 
 #define INTERVAL_DATA 1000
 #define INTERVAL_OLED 1000
-#define FAILSAFE_TIMEOUT_MS 850
+#define FAILSAFE_TIMEOUT_MS 1800
+#define BOOT_BTN_PIN 0
 
-// ==========================================
 // ALOKASI TIMER & CHANNEL LEDC (ANTI KONFLIK)
-// Timer 0 -> Ch 0 & 1 : Servo Capit (Dedicated 50 Hz)
-// Timer 1 -> Ch 2 & 3 : Servo Lengan (Dedicated 50 Hz)
-// Timer 2 -> Ch 4 & 5 : Motor ENA & ENB (1500 Hz)
-// Timer 3 -> Ch 6     : Buzzer
-// ==========================================
+// Timer 0 -> Ch 0 & 1 : Servo Capit & Lengan (Dedicated 50 Hz)
+// Timer 1 -> Ch 4 & 5 : Motor ENA & ENB (1500 Hz)
 #define MOTOR_PWM_FREQ 1500
 #define MOTOR_PWM_RES 8
 #define MOTOR_CH_A 4
@@ -54,9 +52,15 @@ const unsigned long INTERVAL_FIREBASE_HOTSPOT_MS = 5000;
 #define SERVO_STEP_LENGAN_DEG 5
 #define SERVO_STEP_CAPIT_DEG 5
 #define SERVO_MIN_DEG 0
-#define SERVO_MAX_DEG 180
+#define SERVO_MAX_DEG 150
+#define SERVO_LENGAN_MIN_DEG 0
+#define SERVO_LENGAN_MAX_DEG 150
+#define SERVO_CAPIT_MIN_DEG 0
+#define SERVO_CAPIT_MAX_DEG 60
 #define SERVO_MIN_US 500
 #define SERVO_MAX_US 2400
+#define SERVO_LENGAN_MIN_US 580           // Batas bawah aman MG996R (cegah dengung/getar di 0 deg)
+#define SERVO_LENGAN_MAX_US 2350          // Batas atas aman MG996R
 #define SERVO_CAPIT_MIN_US 600            // Batas bawah aman Futaba S3010 (cegah mentok stopper nylon)
 #define SERVO_CAPIT_MAX_US 2350           // Batas atas aman Futaba S3010 (cegah mentok stopper nylon)
 
@@ -68,8 +72,6 @@ const unsigned long INTERVAL_FIREBASE_HOTSPOT_MS = 5000;
 #define SERVO_CAPIT_360_SPEED_OFFSET 130
 #define SERVO_CAPIT_360_MS_PER_STEP 100
 #define SERVO_CAPIT_REVERSE_360 0
-
-#define BUZZER_CH 6
 
 // ==========================================
 // DEFINISI PIN HARDWARE (ESP32 DEVKIT V1 30-PIN)
@@ -90,7 +92,6 @@ const unsigned long INTERVAL_FIREBASE_HOTSPOT_MS = 5000;
 #define ENB_PIN 32
 #define SERVO_CAPIT_PIN 16
 #define SERVO_LENGAN_PIN 4
-#define BUZZER_PIN 13
 
 // ==========================================
 // VARIABEL GLOBAL & STATUS (THREAD-SAFE)
@@ -116,8 +117,17 @@ extern bool rtcHardwareOk;
 extern volatile bool ntpSynced;
 extern volatile bool hotspotNotified;
 extern volatile bool needFirebaseHotspot;
+extern volatile bool firebaseSedangKirim;
+extern volatile bool adaStatusFirebaseMQTT;
+extern char fbStatusMsgSiap[96];
+extern char teamIdAktif[20];
+extern char firebaseUrl[140];
 extern volatile float batasSuhuHotspot;
+extern volatile float hotspotTriggerTemp;
+extern char hotspotTriggerTime[25];
 extern char namaError[24];
+extern String savedWifiSsid;
+extern String savedWifiPass;
 
 extern volatile bool dataSiapKirimMQTT;
 extern char payloadMQTTSiap[160];
@@ -140,18 +150,11 @@ extern Servo servoLengan;
 // ==========================================
 void setupPinMotorAman();
 void setupPinAktuator();
-void setupBuzzer();
-void bunyiNada(int freq, unsigned long durasiMs);
-void bunyiMati();
-void updateBuzzerNonBlocking();
-void bunyiBeep();
-void bunyiSimpanData();
-void bunyiInisialisasi();
-void bunyiError();
-void bunyiSistemReady();
 void inisialisasiSistemLengkap();
 void sinkronisasiWaktuAwal();
 bool sinkronkanWaktuNTP(unsigned long timeoutMs);
+void picuPortalWiFi();
+void cekTombolResetWiFi();
 void kirimDataHotspot();
 void loopKomunikasi(void* pvParameters);
 void loopKontrol(void* pvParameters);

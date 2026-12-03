@@ -24,26 +24,28 @@ void setupPinAktuator() {
   ESP32PWM::allocateTimer(SERVO_TIMER_CAPIT);
   ESP32PWM::allocateTimer(SERVO_TIMER_LENGAN);
 
-  const int defaultUsLengan = map(SERVO_DEFAULT_DEG, 0, 180, SERVO_MIN_US, SERVO_MAX_US);
+  const int defaultUsLengan = map(SERVO_DEFAULT_DEG, 0, 180, SERVO_LENGAN_MIN_US, SERVO_LENGAN_MAX_US);
   const int defaultUsCapit  = map(SERVO_DEFAULT_DEG, 0, 180, SERVO_CAPIT_MIN_US, SERVO_CAPIT_MAX_US);
 
   // Pasang servo bertahap agar bebas hentakan arus awal
   servoCapit.setPeriodHertz(50);
 #if SERVO_CAPIT_MODE_360
-  servoCapit.attach(SERVO_CAPIT_PIN, SERVO_MIN_US, SERVO_MAX_US);
+  int chCapit = servoCapit.attach(SERVO_CAPIT_PIN, SERVO_MIN_US, SERVO_MAX_US);
   servoCapit.writeMicroseconds(SERVO_CAPIT_STOP_US);
 #else
-  servoCapit.attach(SERVO_CAPIT_PIN, SERVO_CAPIT_MIN_US, SERVO_CAPIT_MAX_US);
+  int chCapit = servoCapit.attach(SERVO_CAPIT_PIN, SERVO_CAPIT_MIN_US, SERVO_CAPIT_MAX_US);
   servoCapit.writeMicroseconds(defaultUsCapit);
 #endif
   posCapit = SERVO_DEFAULT_DEG;
   delay(100);
 
   servoLengan.setPeriodHertz(50);
-  servoLengan.attach(SERVO_LENGAN_PIN, SERVO_MIN_US, SERVO_MAX_US);
+  int chLengan = servoLengan.attach(SERVO_LENGAN_PIN, SERVO_LENGAN_MIN_US, SERVO_LENGAN_MAX_US);
   servoLengan.writeMicroseconds(defaultUsLengan);
   posLengan = SERVO_DEFAULT_DEG;
   delay(80);
+  Serial.printf("[ACTUATOR] Capit(GPIO %d) ret=%d | Lengan(GPIO %d) ret=%d\n",
+                SERVO_CAPIT_PIN, chCapit, SERVO_LENGAN_PIN, chLengan);
 
   // Inisialisasi PWM Motor L298N (ENA & ENB) pada Timer 2 (Ch 4 & 5), bebas bentrok Servo & Buzzer
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
@@ -99,9 +101,9 @@ void eksekusiMotor() {
   }
 
   static byte lastCmd = 255;
-  static int lastPwm = -1;
+  static int currentPwmOut = 0;
 
-  if (cmdMotor == lastCmd && (cmdMotor == 0 || pwmVal == lastPwm)) {
+  if (cmdMotor == lastCmd && (cmdMotor == 0 || currentPwmOut == pwmVal)) {
     return;
   }
 
@@ -118,6 +120,7 @@ void eksekusiMotor() {
   // Dead-time singkat 250 us saat pindah arah langsung agar H-bridge L298N aman dari lonjakan arus
   if (cmdMotor != lastCmd && lastCmd != 0 && lastCmd != 255 && cmdMotor != 0) {
     aturPWM(0);
+    currentPwmOut = 0;
     delayMicroseconds(250);
   }
 
@@ -137,29 +140,37 @@ void eksekusiMotor() {
     digitalWrite(IN2_PIN, LOW);
     digitalWrite(IN3_PIN, LOW);
     digitalWrite(IN4_PIN, LOW);
-    lastPwm = 0;
+    currentPwmOut = 0;
   } else {
-    digitalWrite(IN1_PIN, DIR_TABLE[idx][0]);
-    digitalWrite(IN2_PIN, DIR_TABLE[idx][1]);
-    digitalWrite(IN3_PIN, DIR_TABLE[idx][2]);
-    digitalWrite(IN4_PIN, DIR_TABLE[idx][3]);
-    aturPWM(pwmVal);
-    lastPwm = pwmVal;
+    if (cmdMotor != lastCmd) {
+      digitalWrite(IN1_PIN, DIR_TABLE[idx][0]);
+      digitalWrite(IN2_PIN, DIR_TABLE[idx][1]);
+      digitalWrite(IN3_PIN, DIR_TABLE[idx][2]);
+      digitalWrite(IN4_PIN, DIR_TABLE[idx][3]);
+    }
+    // Soft-start halus 35 PWM / 10ms (~60ms ke 220) untuk cegah hentakan arus mendadak ke servo
+    int diffPwm = pwmVal - currentPwmOut;
+    if (abs(diffPwm) <= 35) {
+      currentPwmOut = pwmVal;
+    } else if (diffPwm > 0) {
+      currentPwmOut += 35;
+    } else {
+      currentPwmOut -= 35;
+    }
+    aturPWM(currentPwmOut);
   }
   lastCmd = cmdMotor;
 }
 
-static void gerakkanServoLangkah(Servo& srv, int& posSaatIni, int target, int stepLangsung, int minUs, int maxUs, const char* nama) {
+static void gerakkanServoLangkah(Servo& srv, int& posSaatIni, int target, int minUs, int maxUs, const char* nama) {
   if (target == posSaatIni) return;
 
   int diff = target - posSaatIni;
-  // Step <= stepLangsung (1x tekan tombol) langsung dieksekusi instan 1 tick; lompatan besar (reset) diramp halus 3 deg/10ms
-  if (abs(diff) <= stepLangsung) {
-    posSaatIni = target;
-  } else if (diff > 3) {
-    posSaatIni += 3;
-  } else if (diff < -3) {
-    posSaatIni -= 3;
+  // Ramp halus max 2 deg/10ms (~200 deg/s) agar lonjakan arus servo minimal & bebas getar saat motor jalan
+  if (diff > 2) {
+    posSaatIni += 2;
+  } else if (diff < -2) {
+    posSaatIni -= 2;
   } else {
     posSaatIni = target;
   }
@@ -230,15 +241,15 @@ void eksekusiServo() {
   resetCapitCounterFlag = false;
   portEXIT_CRITICAL(&muxKontrol);
 
-  targetL = constrain(targetL, SERVO_MIN_DEG, SERVO_MAX_DEG);
-  targetC = constrain(targetC, SERVO_MIN_DEG, SERVO_MAX_DEG);
+  targetL = constrain(targetL, SERVO_LENGAN_MIN_DEG, SERVO_LENGAN_MAX_DEG);
+  targetC = constrain(targetC, SERVO_CAPIT_MIN_DEG, SERVO_CAPIT_MAX_DEG);
 
-  gerakkanServoLangkah(servoLengan, posLengan, targetL, SERVO_STEP_LENGAN_DEG, SERVO_MIN_US, SERVO_MAX_US, "Lengan");
+  gerakkanServoLangkah(servoLengan, posLengan, targetL, SERVO_LENGAN_MIN_US, SERVO_LENGAN_MAX_US, "Lengan");
 #if SERVO_CAPIT_MODE_360
   gerakkanServoCapit360(targetC, forceStop360);
 #else
   (void)forceStop360;
-  gerakkanServoLangkah(servoCapit, posCapit, targetC, SERVO_STEP_CAPIT_DEG, SERVO_CAPIT_MIN_US, SERVO_CAPIT_MAX_US, "Capit");
+  gerakkanServoLangkah(servoCapit, posCapit, targetC, SERVO_CAPIT_MIN_US, SERVO_CAPIT_MAX_US, "Capit");
 #endif
 }
 
@@ -249,7 +260,6 @@ void loopKontrol(void* pvParameters) {
   for (;;) {
     eksekusiMotor();
     eksekusiServo();
-    updateBuzzerNonBlocking();
     vTaskDelayUntil(&xLastWakeTime, xFrequency);
   }
 }

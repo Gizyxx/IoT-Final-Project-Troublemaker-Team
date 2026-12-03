@@ -1,12 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Troublemaker Team 18 Dashboard</title>
 
     <!-- Font Futuristik, Icon Pack, Chart.js & Library MQTT.js -->
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:ital,wght@0,500;0,700;0,900;1,700;1,900&family=Rajdhani:wght@500;700;900&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:ital,wght@0,500;0,700;0,900;1,700;1,900&family=Rajdhani:wght@500;700;900&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -23,9 +27,14 @@
             --objek-color: #0095ff;
         }
 
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
 
-        html, body {
+        html,
+        body {
             overscroll-behavior: none;
             touch-action: none;
             -webkit-text-size-adjust: 100%;
@@ -67,7 +76,13 @@
             flex-shrink: 0;
             gap: 10px;
         }
-        .title-group { display: flex; align-items: center; gap: 10px; }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
         .btn-hamburger {
             background: transparent;
             border: none;
@@ -80,7 +95,11 @@
             align-items: center;
             justify-content: center;
         }
-        .btn-hamburger:active { transform: scale(0.9); opacity: 0.7; }
+
+        .btn-hamburger:active {
+            transform: scale(0.9);
+            opacity: 0.7;
+        }
 
         .team-logo {
             height: 24px;
@@ -99,7 +118,10 @@
             color: #fff;
             white-space: nowrap;
         }
-        .header h1 span { color: var(--primary); }
+
+        .header h1 span {
+            color: var(--primary);
+        }
 
         .header-telemetry {
             display: flex;
@@ -114,15 +136,43 @@
             font-weight: 700;
             color: #e0fbfc;
         }
-        .telemetry-divider { color: var(--border-color); font-weight: 900; }
-        .telemetry-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-        .telemetry-item i { color: var(--primary); font-size: 12px; }
 
-        #rtc-display { color: #e0fbfc; }
-        #file-display { color: var(--warning); text-shadow: 0 0 5px rgba(255, 204, 0, 0.35); }
-        #latency-display { color: var(--safe); }
+        .telemetry-divider {
+            color: var(--border-color);
+            font-weight: 900;
+        }
 
-        .status-group { display: flex; gap: 10px; align-items: center; }
+        .telemetry-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .telemetry-item i {
+            color: var(--primary);
+            font-size: 12px;
+        }
+
+        #rtc-display {
+            color: #e0fbfc;
+        }
+
+        #file-display {
+            color: var(--warning);
+            text-shadow: 0 0 5px rgba(255, 204, 0, 0.35);
+        }
+
+        #latency-display {
+            color: var(--safe);
+        }
+
+        .status-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
         .status-icon {
             display: flex;
             align-items: center;
@@ -134,8 +184,16 @@
             transition: 0.3s;
             white-space: nowrap;
         }
-        .offline { color: var(--danger); text-shadow: 0 0 8px rgba(255, 42, 42, 0.7); }
-        .online { color: var(--primary); text-shadow: 0 0 8px rgba(0, 229, 255, 0.7); }
+
+        .offline {
+            color: var(--danger);
+            text-shadow: 0 0 8px rgba(255, 42, 42, 0.7);
+        }
+
+        .online {
+            color: var(--primary);
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+        }
 
         .btn-fullscreen {
             background: rgba(6, 17, 34, 0.85);
@@ -151,29 +209,143 @@
             font-size: 13px;
             transition: 0.2s;
         }
-        .btn-fullscreen:hover, .btn-fullscreen:active {
+
+        .btn-fullscreen:hover,
+        .btn-fullscreen:active {
             border-color: var(--primary);
             color: var(--primary);
             box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
         }
 
         /* ================= SIDEBAR MENU ================= */
-        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); z-index: 999; opacity: 0; pointer-events: none; transition: 0.3s ease; }
-        .sidebar-overlay.active { opacity: 1; pointer-events: all; }
-        .sidebar { position: fixed; top: 0; left: 0; width: 250px; height: 100%; background: rgba(2, 6, 15, 0.96); border-right: 2px solid var(--primary); box-shadow: 5px 0 20px rgba(0,0,0,0.8); z-index: 1000; transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; padding: 20px 0; }
-        .sidebar.active { transform: translateX(0); }
-        .sidebar-header { padding: 0 20px 20px 20px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; text-align: center; }
-        .sidebar-header img { height: 60px; margin-bottom: 10px; filter: drop-shadow(0 0 10px var(--primary)); }
-        .sidebar-header h2 { margin: 0; font-family: 'Orbitron'; font-size: 14px; color: var(--primary); }
-        .menu-list { display: flex; flex-direction: column; gap: 5px; padding: 0 15px; flex-grow: 1; overflow-y: auto; }
-        .menu-item { background: transparent; border: 1px solid transparent; color: #8ab4f8; padding: 12px 15px; border-radius: 8px; font-family: 'Orbitron'; font-size: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: 0.2s; font-weight: bold; }
-        .menu-item i { font-size: 16px; width: 20px; text-align: center; }
-        .menu-item:hover { background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.3); color: #fff; }
-        .menu-item.active { background: linear-gradient(90deg, rgba(0, 229, 255, 0.2) 0%, transparent 100%); border-left: 4px solid var(--primary); color: var(--primary); }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s ease;
+        }
 
-        .view-section { display: none; flex-grow: 1; height: 100%; min-height: 0; overflow: hidden; animation: fadeIn 0.25s ease; }
-        .view-section.active { display: flex; flex-direction: column; }
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        .sidebar-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            height: 100%;
+            background: rgba(2, 6, 15, 0.96);
+            border-right: 2px solid var(--primary);
+            box-shadow: 5px 0 20px rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px 20px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .sidebar-header img {
+            height: 60px;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 10px var(--primary));
+        }
+
+        .sidebar-header h2 {
+            margin: 0;
+            font-family: 'Orbitron';
+            font-size: 14px;
+            color: var(--primary);
+        }
+
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 0 15px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .menu-item {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #8ab4f8;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-family: 'Orbitron';
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+        }
+
+        .menu-item i {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .menu-item:hover {
+            background: rgba(0, 229, 255, 0.1);
+            border-color: rgba(0, 229, 255, 0.3);
+            color: #fff;
+        }
+
+        .menu-item.active {
+            background: linear-gradient(90deg, rgba(0, 229, 255, 0.2) 0%, transparent 100%);
+            border-left: 4px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .view-section {
+            display: none;
+            flex-grow: 1;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .view-section.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
 
         /* ================= VIEW 1: KENDALI MOTOR (3-KOLOM + LIVE GRAFIK) ================= */
         .kendali-layout {
@@ -185,56 +357,83 @@
             justify-content: space-between;
             align-items: stretch;
         }
+
         .side-pad {
-            flex: 0 0 190px;
+            flex: 0 0 245px;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             gap: 10px;
         }
+
         .dpad {
             display: grid;
-            grid-template-columns: 56px 56px 56px;
-            grid-template-rows: 56px 56px 56px;
-            gap: 8px;
+            grid-template-columns: 74px 74px 74px;
+            grid-template-rows: 74px 74px 74px;
+            gap: 9px;
         }
+
         .btn-dpad {
             background: linear-gradient(180deg, #0a1830 0%, #061020 100%);
             border: 1px solid var(--border-color);
-            border-radius: 12px;
+            border-radius: 14px;
             display: flex;
             justify-content: center;
             align-items: center;
             color: var(--primary);
-            font-size: 22px;
+            font-size: 28px;
             box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65), 0 4px 10px rgba(0, 0, 0, 0.45);
             cursor: pointer;
             transition: 0.1s;
             touch-action: none;
             -webkit-touch-callout: none;
         }
-        .btn-dpad:active, .btn-dpad.pressed {
+
+        .btn-dpad:active,
+        .btn-dpad.pressed {
             background: var(--primary);
             color: #000;
             border-color: var(--primary);
             box-shadow: 0 0 20px var(--primary);
             transform: scale(0.92);
         }
-        .btn-dpad.servo { color: #d5e6ff; }
-        .btn-dpad.servo:active, .btn-dpad.servo.pressed {
+
+        .btn-dpad.servo {
+            color: #d5e6ff;
+        }
+
+        .btn-dpad.servo:active,
+        .btn-dpad.servo.pressed {
             background: #8ab4f8;
             color: #000;
             border-color: #8ab4f8;
             box-shadow: 0 0 20px #8ab4f8;
         }
-        .dpad .up { grid-column: 2; grid-row: 1; }
-        .dpad .left { grid-column: 1; grid-row: 2; }
-        .dpad .right { grid-column: 3; grid-row: 2; }
-        .dpad .down { grid-column: 2; grid-row: 3; }
+
+        .dpad .up {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .dpad .left {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        .dpad .right {
+            grid-column: 3;
+            grid-row: 2;
+        }
+
+        .dpad .down {
+            grid-column: 2;
+            grid-row: 3;
+        }
+
         .dpad-label {
             font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
+            font-size: 12px;
             color: #5b78a3;
             letter-spacing: 2px;
             font-weight: 700;
@@ -247,6 +446,7 @@
             min-height: 0;
             display: flex;
             flex-direction: column;
+            justify-content: flex-start;
             gap: 8px;
         }
 
@@ -257,6 +457,7 @@
             align-items: stretch;
             flex-shrink: 0;
         }
+
         .engine-power-card {
             flex: 1 1 auto;
             background: var(--bg-panel);
@@ -268,26 +469,41 @@
             justify-content: center;
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
         }
+
         .engine-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-family: 'Orbitron', sans-serif;
         }
-        .engine-title { font-size: 11px; color: #8ab4f8; letter-spacing: 1px; }
+
+        .engine-title {
+            font-size: 11px;
+            color: #8ab4f8;
+            letter-spacing: 1px;
+        }
+
         .engine-value {
             color: var(--warning);
             font-size: 14px;
             font-weight: 900;
             text-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
         }
-        .custom-slider { -webkit-appearance: none; width: 100%; background: transparent; margin-top: 8px; }
+
+        .custom-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            margin-top: 8px;
+        }
+
         .custom-slider::-webkit-slider-runnable-track {
             height: 5px;
             background: rgba(255, 204, 0, 0.25);
             border: 1px solid rgba(255, 204, 0, 0.6);
             border-radius: 10px;
         }
+
         .custom-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             height: 18px;
@@ -300,7 +516,7 @@
         }
 
         .btn-estop-main {
-            flex: 0 0 190px;
+            flex: 0 0 auto;
             background: linear-gradient(180deg, rgba(70, 8, 14, 0.9) 0%, rgba(35, 4, 8, 0.95) 100%);
             border: 1.5px solid rgba(255, 42, 42, 0.85);
             border-radius: 8px;
@@ -319,17 +535,19 @@
             padding: 0 12px;
             white-space: nowrap;
         }
-        .btn-estop-main:active, .btn-estop-main.pressed {
+
+        .btn-estop-main:active,
+        .btn-estop-main.pressed {
             background: var(--danger);
             color: #fff;
             box-shadow: 0 0 24px var(--danger);
             transform: scale(0.96);
         }
 
-        /* Kartu Grafik Sensor MLX90614 di Tengah Menu Kontrol */
+        /* Kartu Grafik Sensor MLX90614 di Tengah Menu Kontrol (dibesarkan ke bawah di atas terminal) */
         .console-chart-card {
             flex: 1 1 0;
-            min-height: 120px;
+            min-height: 150px;
             display: flex;
             flex-direction: column;
             background: var(--bg-panel);
@@ -338,6 +556,7 @@
             padding: 8px 12px;
             box-shadow: inset 0 0 20px rgba(0, 20, 45, 0.45);
         }
+
         .console-chart-header {
             display: flex;
             justify-content: space-between;
@@ -348,6 +567,7 @@
             flex-shrink: 0;
             gap: 8px;
         }
+
         .chart-title-wrap {
             display: flex;
             align-items: center;
@@ -358,6 +578,7 @@
             color: var(--primary);
             letter-spacing: 0.8px;
         }
+
         .sensor-badge {
             font-family: 'Orbitron', sans-serif;
             font-size: 9px;
@@ -366,16 +587,19 @@
             border-radius: 12px;
             letter-spacing: 0.8px;
         }
+
         .sensor-badge.off {
             color: #ff4d4d;
             border: 1px solid rgba(255, 42, 42, 0.8);
             background: rgba(255, 42, 42, 0.12);
         }
+
         .sensor-badge.on {
             color: var(--safe);
             border: 1px solid rgba(0, 255, 102, 0.75);
             background: rgba(0, 255, 102, 0.12);
         }
+
         .sensor-badge.danger {
             color: #fff;
             border: 1px solid var(--danger);
@@ -391,6 +615,7 @@
             gap: 10px;
             white-space: nowrap;
         }
+
         .fb-pill {
             font-size: 9px;
             padding: 2px 7px;
@@ -400,6 +625,7 @@
             background: rgba(255, 204, 0, 0.1);
             display: none;
         }
+
         .fb-pill.sent {
             display: inline-block;
             border-color: var(--safe);
@@ -407,10 +633,21 @@
             background: rgba(0, 255, 102, 0.12);
         }
 
-        .chart-container { flex: 1 1 0; min-height: 0; position: relative; }
-        .canvas-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .chart-container {
+            flex: 1 1 0;
+            min-height: 0;
+            position: relative;
+        }
 
-        /* Mini Terminal */
+        .canvas-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Mini Terminal (5 baris output terlihat jelas di bawah grafik MLX) */
         .mini-terminal {
             display: block;
             background: rgba(2, 6, 15, 0.85);
@@ -421,16 +658,24 @@
             overflow-y: auto;
             overflow-x: hidden;
             text-align: left;
-            padding: 5px 12px;
-            height: 68px;
-            min-height: 68px;
-            max-height: 68px;
-            flex: 0 0 68px;
+            padding: 6px 12px;
+            height: 106px;
+            min-height: 106px;
+            max-height: 106px;
+            flex: 0 0 106px;
             width: 100%;
             box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.35);
         }
-        .mini-terminal::-webkit-scrollbar { width: 4px; }
-        .mini-terminal::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+        .mini-terminal::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .mini-terminal::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
         .mini-terminal div {
             font-size: 11px !important;
             line-height: 15px !important;
@@ -442,51 +687,425 @@
             padding-bottom: 2px;
             margin: 0;
         }
-        .term-time { color: #546e96; margin-right: 6px; }
+
+        .term-time {
+            color: #546e96;
+            margin-right: 6px;
+        }
 
         /* ================= VIEW 2: DATA ANALITIK ================= */
-        .monitoring-layout { display: flex; height: 100%; gap: 15px; }
-        .monitoring-left { flex: 1; display: flex; flex-direction: column; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; min-width: 0; }
-        .header-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
-        .header-tools h3 { margin: 0; font-family: 'Orbitron'; font-size: 16px; color: var(--primary); }
+        .monitoring-layout {
+            display: flex;
+            height: 100%;
+            gap: 15px;
+        }
 
-        .monitoring-right { flex: 0 0 180px; display: flex; flex-direction: column; gap: 10px; }
-        .status-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-        .status-card i { font-size: 26px; margin-bottom: 6px; color: var(--danger); transition: color 0.3s; }
-        .status-card h4 { margin: 0; font-family: 'Orbitron'; font-size: 12px; color: #8ab4f8; }
-        .status-card .status-text { font-family: 'Rajdhani'; font-weight: bold; font-size: 15px; margin-top: 4px; color: var(--danger); transition: color 0.3s; }
-        .comp-ok i, .comp-ok .status-text { color: var(--safe) !important; text-shadow: 0 0 8px rgba(0,255,102,0.4); }
+        .monitoring-left {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 0;
+        }
+
+        .header-tools {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .header-tools h3 {
+            margin: 0;
+            font-family: 'Orbitron';
+            font-size: 16px;
+            color: var(--primary);
+        }
+
+        .monitoring-right {
+            flex: 0 0 180px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .status-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .status-card i {
+            font-size: 26px;
+            margin-bottom: 6px;
+            color: var(--danger);
+            transition: color 0.3s;
+        }
+
+        .status-card h4 {
+            margin: 0;
+            font-family: 'Orbitron';
+            font-size: 12px;
+            color: #8ab4f8;
+        }
+
+        .status-card .status-text {
+            font-family: 'Rajdhani';
+            font-weight: bold;
+            font-size: 15px;
+            margin-top: 4px;
+            color: var(--danger);
+            transition: color 0.3s;
+        }
+
+        .comp-ok i,
+        .comp-ok .status-text {
+            color: var(--safe) !important;
+            text-shadow: 0 0 8px rgba(0, 255, 102, 0.4);
+        }
 
         /* ================= VIEW 4: LOG SISTEM ================= */
-        .log-layout { display: flex; flex-direction: column; height: 100%; gap: 10px; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; }
-        .log-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--grid-line); padding-bottom: 8px; }
-        .log-header h2 { margin: 0; font-family: 'Orbitron'; color: #fff; font-size: 14px; letter-spacing: 1px; }
-        .btn-export { background: transparent; border: 1px solid var(--primary); color: var(--primary); font-family: 'Orbitron'; font-weight: bold; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; transition: 0.2s; }
-        .btn-export:active { background: var(--primary); color: #000; }
-        .log-table-section { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--grid-line); overflow-y: auto; background: #060e1a; }
-        .log-table-section::-webkit-scrollbar { width: 6px; } .log-table-section::-webkit-scrollbar-thumb { background: var(--grid-line); border-radius: 3px; }
-        .activity-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; }
-        .activity-table th, .activity-table td { border: 1px solid var(--grid-line); padding: 6px; }
-        .activity-table th { background: #0a1930; color: #fff; font-family: 'Orbitron'; position: sticky; top: 0; z-index: 2; text-transform: uppercase; font-size: 10px; }
-        .activity-table td { color: #e0fbfc; font-family: 'Rajdhani'; font-weight: 700; font-size: 12px; }
-        .st-danger { color: var(--danger) !important; font-weight: 900 !important; }
-        .st-warn { color: var(--warning) !important; font-weight: 900 !important; }
-        .st-safe { color: var(--safe) !important; font-weight: 900 !important; }
+        .log-layout {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            gap: 10px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--grid-line);
+            padding-bottom: 8px;
+        }
+
+        .log-header h2 {
+            margin: 0;
+            font-family: 'Orbitron';
+            color: #fff;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .btn-export {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            font-family: 'Orbitron';
+            font-weight: bold;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 10px;
+            transition: 0.2s;
+        }
+
+        .btn-export:active {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .log-table-section {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border: 1px solid var(--grid-line);
+            overflow-y: auto;
+            background: #060e1a;
+        }
+
+        .log-table-section::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .log-table-section::-webkit-scrollbar-thumb {
+            background: var(--grid-line);
+            border-radius: 3px;
+        }
+
+        .activity-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .activity-table th,
+        .activity-table td {
+            border: 1px solid var(--grid-line);
+            padding: 6px;
+        }
+
+        .activity-table th {
+            background: #0a1930;
+            color: #fff;
+            font-family: 'Orbitron';
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            text-transform: uppercase;
+            font-size: 10px;
+        }
+
+        .activity-table td {
+            color: #e0fbfc;
+            font-family: 'Rajdhani';
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .st-danger {
+            color: var(--danger) !important;
+            font-weight: 900 !important;
+        }
+
+        .st-warn {
+            color: var(--warning) !important;
+            font-weight: 900 !important;
+        }
+
+        .st-safe {
+            color: var(--safe) !important;
+            font-weight: 900 !important;
+        }
 
         /* ================= VIEW 3: KONFIGURASI ================= */
-        .config-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; max-width: 500px; margin: 0 auto; width: 100%; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-family: 'Orbitron'; font-size: 12px; color: #8ab4f8; margin-bottom: 5px; }
-        .form-group input { width: 100%; background: #010408; border: 1px solid var(--border-color); color: var(--primary); padding: 10px; border-radius: 4px; font-family: 'Rajdhani'; font-size: 16px; font-weight: bold; }
-        .btn-save { background: var(--primary); color: #000; border: none; font-family: 'Orbitron'; font-weight: bold; padding: 10px; width: 100%; border-radius: 4px; margin-top: 10px; cursor: pointer; }
-        .btn-save:active { background: #00b3cc; }
+        .config-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+            width: 100%;
+        }
 
-        /* ================= VIEW 5: TENTANG TIM ================= */
-        #view-tentang { position: relative; overflow: hidden; border-radius: 8px; }
-        .team-bg-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; z-index: 1; opacity: 0.75; }
-        .team-bg-item { flex: 1; background-size: cover; background-position: center top; background-repeat: no-repeat; border-right: 2px solid rgba(0, 229, 255, 0.2); background-color: #0a1930; }
-        .team-bg-item:last-child { border-right: none; }
-        .view-tentang-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; background: radial-gradient(circle at center, rgba(3, 7, 15, 0.2) 0%, rgba(1, 4, 8, 0.5) 100%); padding: 20px; }
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-family: 'Orbitron';
+            font-size: 12px;
+            color: #8ab4f8;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            background: #010408;
+            border: 1px solid var(--border-color);
+            color: var(--primary);
+            padding: 10px;
+            border-radius: 4px;
+            font-family: 'Rajdhani';
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .btn-save {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            padding: 10px;
+            width: 100%;
+            border-radius: 4px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .btn-save:active {
+            background: #00b3cc;
+        }
+
+        /* ================= VIEW 5: TENTANG TIM (SCROLLABLE & ROLE CARDS) ================= */
+        #view-tentang {
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border-radius: 8px;
+            background: radial-gradient(circle at top center, rgba(0, 40, 80, 0.42) 0%, rgba(2, 6, 15, 0.96) 75%);
+            border: 1px solid var(--border-color);
+            padding: 16px 14px 26px;
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #view-tentang.active {
+            display: block;
+        }
+
+        #view-tentang * {
+            touch-action: pan-y;
+        }
+
+        #view-tentang::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #view-tentang::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+
+        .view-tentang-scroll {
+            width: 100%;
+            max-width: 980px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .team-hero {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            background: rgba(4, 12, 26, 0.85);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .team-hero-logo {
+            height: 82px;
+            object-fit: contain;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 16px rgba(0, 229, 255, 0.65));
+        }
+
+        .team-hero h1 {
+            margin: 0 0 4px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            color: var(--primary);
+            letter-spacing: 1.5px;
+        }
+
+        .team-hero-sub {
+            margin: 0;
+            color: #8ab4f8;
+            max-width: 620px;
+            line-height: 1.5;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .team-version-pill {
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--primary);
+            font-weight: 700;
+            background: rgba(0, 229, 255, 0.08);
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .team-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .team-card {
+            background: rgba(5, 14, 30, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .team-card:hover {
+            border-color: rgba(0, 229, 255, 0.55);
+            transform: translateY(-2px);
+        }
+
+        .team-photo-wrap {
+            width: 100%;
+            height: 240px;
+            background: #0a1930;
+            overflow: hidden;
+            border-bottom: 2px solid rgba(0, 229, 255, 0.28);
+        }
+
+        .team-photo-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 12%;
+            display: block;
+        }
+
+        .team-card-body {
+            padding: 12px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: left;
+            flex: 1 1 auto;
+        }
+
+        .team-member-name {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 0.6px;
+        }
+
+        .team-role-badge {
+            display: inline-block;
+            align-self: flex-start;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--warning);
+            background: rgba(255, 204, 0, 0.12);
+            border: 1px solid rgba(255, 204, 0, 0.45);
+            border-radius: 6px;
+            padding: 3px 8px;
+            letter-spacing: 0.6px;
+        }
+
+        .team-role-desc {
+            margin: 2px 0 0;
+            font-size: 13.5px;
+            line-height: 1.45;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
 
         /* ================= POP-UP NOTIFIKASI ALA HP (FIREBASE) ================= */
         .fb-toast {
@@ -509,15 +1128,18 @@
             pointer-events: none;
             transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
         }
+
         .fb-toast.show {
             transform: translate(-50%, 0);
             opacity: 1;
             pointer-events: auto;
         }
+
         .fb-toast.error {
             border-color: var(--danger);
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 18px rgba(255, 42, 42, 0.32);
         }
+
         .fb-toast-icon {
             width: 36px;
             height: 36px;
@@ -530,17 +1152,24 @@
             font-size: 18px;
             flex-shrink: 0;
         }
+
         .fb-toast.error .fb-toast-icon {
             background: rgba(255, 42, 42, 0.16);
             color: var(--danger);
         }
-        .fb-toast-content { flex: 1 1 auto; min-width: 0; }
+
+        .fb-toast-content {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
         .fb-toast-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
         }
+
         .fb-toast-title {
             font-family: 'Orbitron', sans-serif;
             font-size: 11px;
@@ -548,13 +1177,18 @@
             color: var(--safe);
             letter-spacing: 0.6px;
         }
-        .fb-toast.error .fb-toast-title { color: var(--danger); }
+
+        .fb-toast.error .fb-toast-title {
+            color: var(--danger);
+        }
+
         .fb-toast-meta {
             font-family: monospace;
             font-size: 10px;
             color: #8ab4f8;
             white-space: nowrap;
         }
+
         .fb-toast-msg {
             font-size: 12.5px;
             font-weight: 700;
@@ -562,6 +1196,7 @@
             line-height: 1.25;
             margin-top: 2px;
         }
+
         .fb-toast-close {
             background: transparent;
             border: none;
@@ -575,68 +1210,520 @@
         /* ================= RESPONSIVITAS ================= */
         /* Portrait HP */
         @media (max-width: 720px) and (orientation: portrait) {
-            .header-telemetry { display: none; }
-            .kendali-layout { flex-direction: column; gap: 8px; }
-            .side-pad { flex: 0 0 auto; flex-direction: row; justify-content: center; }
-            .dpad { grid-template-columns: 44px 44px 44px; grid-template-rows: 44px 44px 44px; gap: 6px; }
-            .btn-dpad { font-size: 18px; }
-            .console-top-row { flex-direction: column; gap: 6px; }
-            .btn-estop-main { flex: 0 0 38px; }
-            .monitoring-layout { flex-direction: column; }
-            .monitoring-right { flex-direction: row; flex: 0 0 auto; gap: 5px; }
-            .status-card { padding: 5px; }
-            .status-card i { font-size: 16px; margin-bottom: 2px; }
-            .status-card h4 { font-size: 9px; }
-            .status-card .status-text { font-size: 11px; }
+            .header-telemetry {
+                display: none;
+            }
+
+            .kendali-layout {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .side-pad {
+                flex: 0 0 auto;
+                flex-direction: row;
+                justify-content: center;
+            }
+
+            .dpad {
+                grid-template-columns: 52px 52px 52px;
+                grid-template-rows: 52px 52px 52px;
+                gap: 7px;
+            }
+
+            .btn-dpad {
+                font-size: 21px;
+            }
+
+            .console-top-row {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .btn-estop-main {
+                flex: 0 0 38px;
+            }
+
+            .console-chart-card {
+                flex: 1 1 0;
+                height: auto;
+                min-height: 140px;
+            }
+
+            .mini-terminal {
+                flex: 0 0 104px;
+                height: 104px;
+                min-height: 104px;
+                max-height: 104px;
+            }
+
+            .monitoring-layout {
+                flex-direction: column;
+            }
+
+            .monitoring-right {
+                flex-direction: row;
+                flex: 0 0 auto;
+                gap: 5px;
+            }
+
+            .status-card {
+                padding: 5px;
+            }
+
+            .status-card i {
+                font-size: 16px;
+                margin-bottom: 2px;
+            }
+
+            .status-card h4 {
+                font-size: 9px;
+            }
+
+            .status-card .status-text {
+                font-size: 11px;
+            }
+
+            .team-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .team-photo-wrap {
+                height: 260px;
+            }
         }
 
         /* Landscape HP (Sesuai screenshot referensi) */
         @media (max-height: 520px) {
-            .app-container { padding: 4px 10px; }
-            .header { margin-bottom: 6px; padding-bottom: 5px; }
-            .team-logo { height: 18px; }
-            .header h1 { font-size: 13px; }
-            .header-telemetry { display: flex !important; padding: 3px 10px; gap: 8px; font-size: 11px; }
-            .telemetry-item i { font-size: 10px; }
-            .status-icon { font-size: 9px; }
-            .btn-fullscreen { width: 24px; height: 24px; font-size: 11px; }
+            .app-container {
+                padding: 3px 10px 4px 10px;
+            }
 
-            .kendali-layout { flex-direction: row; gap: 8px; }
-            .side-pad { flex: 0 0 142px; gap: 6px; }
-            .dpad { grid-template-columns: 42px 42px 42px; grid-template-rows: 42px 42px 42px; gap: 6px; }
-            .btn-dpad { font-size: 16px; border-radius: 9px; }
-            .dpad-label { font-size: 9px; letter-spacing: 1.5px; }
+            .header {
+                margin-bottom: 4px;
+                padding-bottom: 4px;
+            }
 
-            .center-console { gap: 6px; }
-            .console-top-row { gap: 8px; }
-            .engine-power-card { padding: 5px 10px; border-radius: 6px; }
-            .engine-title { font-size: 9px; }
-            .engine-value { font-size: 12px; }
-            .custom-slider { margin-top: 4px; }
-            .custom-slider::-webkit-slider-runnable-track { height: 4px; }
-            .custom-slider::-webkit-slider-thumb { height: 14px; width: 20px; margin-top: -6px; }
-            .btn-estop-main { flex: 0 0 145px; font-size: 10px; border-radius: 6px; }
+            .team-logo {
+                height: 18px;
+            }
 
-            .console-chart-card { padding: 5px 10px; border-radius: 6px; min-height: 90px; }
-            .console-chart-header { padding-bottom: 4px; margin-bottom: 4px; }
-            .chart-title-wrap { font-size: 10px; gap: 6px; }
-            .sensor-badge { font-size: 8px; padding: 1px 6px; }
-            .chart-obj-readout { font-size: 10px; }
+            .header h1 {
+                font-size: 13px;
+            }
 
-            .mini-terminal { flex: 0 0 46px; height: 46px; min-height: 46px; max-height: 46px; padding: 3px 8px; border-radius: 6px; }
-            .mini-terminal div { font-size: 10px !important; line-height: 13px !important; height: 15px; padding-bottom: 1px; }
+            .header-telemetry {
+                display: flex !important;
+                padding: 3px 10px;
+                gap: 8px;
+                font-size: 11px;
+            }
 
-            .monitoring-layout { flex-direction: row; gap: 10px; }
-            .monitoring-left { padding: 8px; }
-            .monitoring-right { flex: 0 0 105px; flex-direction: column; gap: 5px; }
-            .status-card { padding: 4px; border-radius: 6px; }
-            .status-card i { font-size: 16px; margin-bottom: 2px; }
-            .status-card h4 { font-size: 8px; }
-            .status-card .status-text { font-size: 10px; margin-top: 1px; }
-            .header-tools h3 { font-size: 12px; }
+            .telemetry-item i {
+                font-size: 10px;
+            }
+
+            .status-icon {
+                font-size: 9px;
+            }
+
+            .btn-fullscreen {
+                width: 24px;
+                height: 24px;
+                font-size: 11px;
+            }
+
+            .kendali-layout {
+                flex-direction: row;
+                gap: 8px;
+            }
+
+            .side-pad {
+                flex: 0 0 182px;
+                gap: 4px;
+            }
+
+            .dpad {
+                grid-template-columns: 54px 54px 54px;
+                grid-template-rows: 54px 54px 54px;
+                gap: 6px;
+            }
+
+            .btn-dpad {
+                font-size: 22px;
+                border-radius: 11px;
+            }
+
+            .dpad-label {
+                font-size: 10px;
+                letter-spacing: 1.5px;
+            }
+
+            .center-console {
+                gap: 4px;
+                justify-content: flex-start;
+            }
+
+            .console-top-row {
+                gap: 6px;
+            }
+
+            .engine-power-card {
+                padding: 3px 9px;
+                border-radius: 6px;
+            }
+
+            .engine-title {
+                font-size: 9px;
+            }
+
+            .engine-value {
+                font-size: 11.5px;
+            }
+
+            .custom-slider {
+                margin-top: 2px;
+            }
+
+            .custom-slider::-webkit-slider-runnable-track {
+                height: 4px;
+            }
+
+            .custom-slider::-webkit-slider-thumb {
+                height: 13px;
+                width: 18px;
+                margin-top: -5px;
+            }
+
+            .btn-estop-main {
+                flex: 0 0 128px;
+                font-size: 9.5px;
+                border-radius: 6px;
+                padding: 0 6px;
+            }
+
+            .console-chart-card {
+                padding: 4px 8px 2px 8px;
+                border-radius: 6px;
+                flex: 1 1 0;
+                height: auto;
+                min-height: 112px;
+            }
+
+            .console-chart-header {
+                padding-bottom: 2px;
+                margin-bottom: 2px;
+            }
+
+            .chart-title-wrap {
+                font-size: 9.5px;
+                gap: 5px;
+            }
+
+            .sensor-badge {
+                font-size: 7.5px;
+                padding: 1px 5px;
+            }
+
+            .chart-obj-readout {
+                font-size: 9.5px;
+            }
+
+            .mini-terminal {
+                flex: 0 0 88px;
+                height: 88px;
+                min-height: 88px;
+                max-height: 88px;
+                padding: 4px 8px;
+                border-radius: 6px;
+            }
+
+            .mini-terminal div {
+                font-size: 10px !important;
+                line-height: 13px !important;
+                height: 15px;
+                padding-bottom: 1px;
+            }
+
+            .monitoring-layout {
+                flex-direction: row;
+                gap: 10px;
+            }
+
+            .monitoring-left {
+                padding: 8px;
+            }
+
+            .monitoring-right {
+                flex: 0 0 105px;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .status-card {
+                padding: 4px;
+                border-radius: 6px;
+            }
+
+            .status-card i {
+                font-size: 16px;
+                margin-bottom: 2px;
+            }
+
+            .status-card h4 {
+                font-size: 8px;
+            }
+
+            .status-card .status-text {
+                font-size: 10px;
+                margin-top: 1px;
+            }
+
+            .header-tools h3 {
+                font-size: 12px;
+            }
+
+            #view-tentang {
+                padding: 10px 10px 18px;
+            }
+
+            .team-hero {
+                padding: 10px 14px;
+            }
+
+            .team-hero-logo {
+                height: 54px;
+                margin-bottom: 6px;
+            }
+
+            .team-hero h1 {
+                font-size: 15px;
+            }
+
+            .team-hero-sub {
+                font-size: 12px;
+            }
+
+            .team-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .team-photo-wrap {
+                height: 175px;
+            }
+
+            .team-card-body {
+                padding: 9px 10px 11px;
+            }
+
+            .team-member-name {
+                font-size: 12px;
+            }
+
+            .team-role-badge {
+                font-size: 8.5px;
+            }
+
+            .team-role-desc {
+                font-size: 11.5px;
+            }
+        }
+
+        /* ================= FULL MODE (TATA LETAK TETAP 3-KOLOM, GAMEPAD BESAR, GRAFIK 4-5 GARIS, TERMINAL 5 BARIS) ================= */
+        body.is-fullscreen .side-pad {
+            flex: 0 0 248px;
+            gap: 10px;
+        }
+
+        body.is-fullscreen .dpad {
+            grid-template-columns: 76px 76px 76px;
+            grid-template-rows: 76px 76px 76px;
+            gap: 9px;
+        }
+
+        body.is-fullscreen .btn-dpad {
+            font-size: 29px;
+            border-radius: 14px;
+        }
+
+        body.is-fullscreen .dpad-label {
+            font-size: 12px;
+        }
+
+        body.is-fullscreen .btn-estop-main {
+            flex: 0 0 190px;
+        }
+
+        body.is-fullscreen .console-chart-card {
+            flex: 1 1 0;
+            height: auto;
+            min-height: 155px;
+            padding: 8px 12px 4px 12px;
+        }
+
+        body.is-fullscreen .mini-terminal {
+            flex: 0 0 106px;
+            height: 106px;
+            min-height: 106px;
+            max-height: 106px;
+            padding: 6px 12px;
+        }
+
+        @media (max-width: 720px) and (orientation: portrait) {
+            body.is-fullscreen .side-pad {
+                flex: 0 0 auto;
+                flex-direction: row;
+                justify-content: center;
+            }
+
+            body.is-fullscreen .dpad {
+                grid-template-columns: 56px 56px 56px;
+                grid-template-rows: 56px 56px 56px;
+                gap: 7px;
+            }
+
+            body.is-fullscreen .btn-dpad {
+                font-size: 22px;
+            }
+
+            body.is-fullscreen .btn-estop-main {
+                flex: 0 0 38px;
+            }
+
+            body.is-fullscreen .console-chart-card {
+                flex: 1 1 0;
+                height: auto;
+                min-height: 140px;
+            }
+
+            body.is-fullscreen .mini-terminal {
+                flex: 0 0 104px;
+                height: 104px;
+                min-height: 104px;
+                max-height: 104px;
+            }
+        }
+
+        @media (max-height: 520px) {
+            body.is-fullscreen .app-container {
+                padding: 3px 10px 4px 10px;
+            }
+
+            body.is-fullscreen .header {
+                margin-bottom: 4px;
+                padding-bottom: 4px;
+            }
+
+            body.is-fullscreen .side-pad {
+                flex: 0 0 198px;
+                gap: 5px;
+            }
+
+            body.is-fullscreen .dpad {
+                grid-template-columns: 60px 60px 60px;
+                grid-template-rows: 60px 60px 60px;
+                gap: 7px;
+            }
+
+            body.is-fullscreen .btn-dpad {
+                font-size: 24px;
+                border-radius: 12px;
+            }
+
+            body.is-fullscreen .dpad-label {
+                font-size: 10.5px;
+                letter-spacing: 1.5px;
+            }
+
+            body.is-fullscreen .center-console {
+                gap: 4px;
+            }
+
+            body.is-fullscreen .console-top-row {
+                gap: 6px;
+            }
+
+            body.is-fullscreen .engine-power-card {
+                padding: 3px 10px;
+                border-radius: 6px;
+            }
+
+            body.is-fullscreen .engine-title {
+                font-size: 9px;
+            }
+
+            body.is-fullscreen .engine-value {
+                font-size: 12px;
+            }
+
+            body.is-fullscreen .custom-slider {
+                margin-top: 2px;
+            }
+
+            body.is-fullscreen .custom-slider::-webkit-slider-runnable-track {
+                height: 4px;
+            }
+
+            body.is-fullscreen .custom-slider::-webkit-slider-thumb {
+                height: 14px;
+                width: 20px;
+                margin-top: -6px;
+            }
+
+            body.is-fullscreen .btn-estop-main {
+                flex: 0 0 132px;
+                font-size: 9.5px;
+                border-radius: 6px;
+                padding: 0 8px;
+            }
+
+            body.is-fullscreen .console-chart-card {
+                flex: 1 1 0;
+                height: auto;
+                min-height: 120px;
+                padding: 4px 8px 2px 8px;
+                border-radius: 6px;
+            }
+
+            body.is-fullscreen .console-chart-header {
+                padding-bottom: 2px;
+                margin-bottom: 2px;
+            }
+
+            body.is-fullscreen .chart-title-wrap {
+                font-size: 10px;
+                gap: 6px;
+            }
+
+            body.is-fullscreen .sensor-badge {
+                font-size: 8px;
+                padding: 1px 6px;
+            }
+
+            body.is-fullscreen .chart-obj-readout {
+                font-size: 10px;
+            }
+
+            body.is-fullscreen .mini-terminal {
+                flex: 0 0 88px;
+                height: 88px;
+                min-height: 88px;
+                max-height: 88px;
+                padding: 4px 8px;
+                border-radius: 6px;
+            }
+
+            body.is-fullscreen .mini-terminal div {
+                font-size: 10px !important;
+                line-height: 13px !important;
+                height: 15px;
+                padding-bottom: 1px;
+            }
         }
     </style>
 </head>
+
 <body>
 
     <div class="fb-toast" id="fb-toast" role="status" aria-live="polite">
@@ -658,7 +1745,8 @@
             <h2>TROUBLEMAKER T18</h2>
         </div>
         <div class="menu-list">
-            <div class="menu-item active" data-target="view-kendali"><i class="fa-solid fa-gamepad"></i> KENDALI MOTOR</div>
+            <div class="menu-item active" data-target="view-kendali"><i class="fa-solid fa-gamepad"></i> KENDALI MOTOR
+            </div>
             <div class="menu-item" data-target="view-analitik"><i class="fa-solid fa-chart-line"></i> MONITORING</div>
             <div class="menu-item" data-target="view-log"><i class="fa-solid fa-server"></i> LOG SISTEM</div>
             <div class="menu-item" data-target="view-konfigurasi"><i class="fa-solid fa-sliders"></i> KONFIGURASI</div>
@@ -676,17 +1764,23 @@
             </div>
 
             <div class="header-telemetry" id="header-telemetry">
-                <div class="telemetry-item"><i class="fa-regular fa-clock"></i> <span id="rtc-display">Menunggu RTC...</span></div>
+                <div class="telemetry-item"><i class="fa-regular fa-clock"></i> <span id="rtc-display">Menunggu
+                        RTC...</span></div>
                 <span class="telemetry-divider">|</span>
-                <div class="telemetry-item"><i class="fa-solid fa-sd-card"></i> <span id="file-display">/log.csv</span></div>
+                <div class="telemetry-item"><i class="fa-solid fa-sd-card"></i> <span id="file-display">/log.csv</span>
+                </div>
                 <span class="telemetry-divider">|</span>
-                <div class="telemetry-item"><i class="fa-solid fa-wifi"></i> Ping: <span id="latency-display">-- ms</span></div>
+                <div class="telemetry-item"><i class="fa-solid fa-wifi"></i> Ping: <span id="latency-display">--
+                        ms</span></div>
             </div>
 
             <div class="status-group">
-                <div class="status-icon offline" id="bot-status"><i class="fa-solid fa-microchip"></i> <span>ESP32</span></div>
-                <div class="status-icon offline" id="web-status"><i class="fa-solid fa-satellite-dish"></i> <span>EMQX</span></div>
-                <button class="btn-fullscreen" id="btn-fullscreen" title="Fullscreen"><i class="fa-solid fa-expand"></i></button>
+                <div class="status-icon offline" id="bot-status"><i class="fa-solid fa-microchip"></i>
+                    <span>ESP32</span></div>
+                <div class="status-icon offline" id="web-status"><i class="fa-solid fa-satellite-dish"></i>
+                    <span>EMQX</span></div>
+                <button class="btn-fullscreen" id="btn-fullscreen" title="Fullscreen"><i
+                        class="fa-solid fa-expand"></i></button>
             </div>
         </div>
 
@@ -726,10 +1820,13 @@
                             </div>
                             <div class="chart-obj-readout">
                                 <span class="fb-pill" id="fb-hotspot-pill">FB GARUDA OK</span>
-                                <span style="color: var(--objek-color)">● OBJ <span id="ctrl-temp-obj" style="font-weight:900; color:#fff">-- °C</span></span>
+                                <span style="color: var(--objek-color)">● OBJ <span id="ctrl-temp-obj"
+                                        style="font-weight:900; color:#fff">-- °C</span></span>
                             </div>
                         </div>
-                        <div class="chart-container"><div class="canvas-wrapper"><canvas id="ctrlTempChart"></canvas></div></div>
+                        <div class="chart-container">
+                            <div class="canvas-wrapper"><canvas id="ctrlTempChart"></canvas></div>
+                        </div>
                     </div>
 
                     <div class="mini-terminal" id="mini-terminal">
@@ -742,11 +1839,16 @@
                         <button class="btn-dpad servo up" id="btn-cam-U"><i class="fa-solid fa-chevron-up"></i></button>
                         <button class="btn-dpad servo left" id="btn-cam-L"><i class="fa-solid fa-unlock"></i></button>
                         <button class="btn-dpad servo right" id="btn-cam-R"><i class="fa-solid fa-lock"></i></button>
-                        <button class="btn-dpad servo down" id="btn-cam-D"><i class="fa-solid fa-chevron-down"></i></button>
+                        <button class="btn-dpad servo down" id="btn-cam-D"><i
+                                class="fa-solid fa-chevron-down"></i></button>
                     </div>
                     <div class="dpad-label">KENDALI SERVO</div>
-                    <div id="servo-angle-label" style="font-family:Orbitron;font-size:10px;color:#8ab4f8;letter-spacing:1px;">L: 0° | C: 0°</div>
-                    <button id="btn-servo-reset" type="button" style="margin-top:4px;background:rgba(138,180,248,0.12);border:1px solid rgba(138,180,248,0.4);color:#8ab4f8;border-radius:4px;padding:3px 10px;font-family:Orbitron;font-size:9px;letter-spacing:1px;cursor:pointer;">RESET 0°</button>
+                    <div id="servo-angle-label"
+                        style="font-family:Orbitron;font-size:10px;color:#8ab4f8;letter-spacing:1px;">L: 0° | C: 0°
+                    </div>
+                    <button id="btn-servo-reset" type="button"
+                        style="margin-top:4px;background:rgba(138,180,248,0.12);border:1px solid rgba(138,180,248,0.4);color:#8ab4f8;border-radius:4px;padding:5px 12px;font-family:Orbitron;font-size:10px;letter-spacing:1px;cursor:pointer;">RESET
+                        0°</button>
                 </div>
             </div>
         </section>
@@ -758,24 +1860,35 @@
                     <div class="header-tools">
                         <h3><i class="fa-solid fa-chart-area"></i> GRAFIK SUHU OBJEK (LIVE)</h3>
                         <div style="font-family: Orbitron; font-size: 11px; display: flex; gap: 15px;">
-                            <span style="color: var(--objek-color)">● OBJEK <span id="temp-obj-display" style="font-weight:900; color:#fff">-- °C</span></span>
+                            <span style="color: var(--objek-color)">● OBJEK <span id="temp-obj-display"
+                                    style="font-weight:900; color:#fff">-- °C</span></span>
                         </div>
                     </div>
-                    <div class="chart-container"><div class="canvas-wrapper"><canvas id="bigTempChart"></canvas></div></div>
+                    <div class="chart-container">
+                        <div class="canvas-wrapper"><canvas id="bigTempChart"></canvas></div>
+                    </div>
                 </div>
 
                 <div class="monitoring-right">
                     <div class="status-card" id="comp-sensor">
-                        <i class="fa-solid fa-temperature-full"></i><h4>MLX90614</h4><div class="status-text">OFFLINE</div>
+                        <i class="fa-solid fa-temperature-full"></i>
+                        <h4>MLX90614</h4>
+                        <div class="status-text">OFFLINE</div>
                     </div>
                     <div class="status-card" id="comp-rtc">
-                        <i class="fa-regular fa-clock"></i><h4>RTC DS3231</h4><div class="status-text">ERROR</div>
+                        <i class="fa-regular fa-clock"></i>
+                        <h4>RTC DS3231</h4>
+                        <div class="status-text">ERROR</div>
                     </div>
                     <div class="status-card" id="comp-sd">
-                        <i class="fa-solid fa-microchip"></i><h4>MICRO SD</h4><div class="status-text">ERROR</div>
+                        <i class="fa-solid fa-microchip"></i>
+                        <h4>MICRO SD</h4>
+                        <div class="status-text">ERROR</div>
                     </div>
                     <div class="status-card" id="comp-oled">
-                        <i class="fa-solid fa-desktop"></i><h4>OLED I2C</h4><div class="status-text">OFFLINE</div>
+                        <i class="fa-solid fa-desktop"></i>
+                        <h4>OLED I2C</h4>
+                        <div class="status-text">OFFLINE</div>
                     </div>
                 </div>
             </div>
@@ -791,7 +1904,15 @@
                 <div class="log-table-section">
                     <table class="activity-table">
                         <thead>
-                            <tr><th>No</th><th>Tanggal</th><th>Waktu</th><th>Suhu Objek</th><th>Latensi</th><th>Status Edge</th><th>Firebase</th></tr>
+                            <tr>
+                                <th>No</th>
+                                <th>Tanggal</th>
+                                <th>Waktu</th>
+                                <th>Suhu Objek</th>
+                                <th>Latensi</th>
+                                <th>Status Edge</th>
+                                <th>Firebase</th>
+                            </tr>
                         </thead>
                         <tbody id="data-table"></tbody>
                     </table>
@@ -802,34 +1923,78 @@
         <!-- ================= VIEW 3: KONFIGURASI ================= -->
         <section id="view-konfigurasi" class="view-section" style="justify-content: center;">
             <div class="config-card">
-                <div class="header-tools"><h3><i class="fa-solid fa-sliders"></i> PARAMETER SISTEM</h3></div>
-                <p style="font-size: 13px; color: #8ab4f8; margin-bottom: 20px;">Sesuaikan ambang batas suhu berbahaya (Hotspot Firebase Team 18).</p>
+                <div class="header-tools">
+                    <h3><i class="fa-solid fa-sliders"></i> PARAMETER SISTEM</h3>
+                </div>
+                <p style="font-size: 13px; color: #8ab4f8; margin-bottom: 20px;">Sesuaikan ambang batas suhu berbahaya
+                    (Hotspot Firebase Team 18).</p>
                 <div class="form-group">
                     <label>BATAS PERINGATAN PANAS BAHAYA (°C)</label>
                     <input type="number" id="input-hotspot" value="50.0" step="0.5">
                 </div>
-                <button class="btn-save" id="btn-save-config"><i class="fa-solid fa-floppy-disk"></i> SIMPAN KONFIGURASI</button>
+                <button class="btn-save" id="btn-save-config"><i class="fa-solid fa-floppy-disk"></i> SIMPAN
+                    KONFIGURASI</button>
             </div>
         </section>
 
         <!-- ================= VIEW 5: TENTANG TIM ================= -->
         <section id="view-tentang" class="view-section">
-            <div class="team-bg-container">
-                <div class="team-bg-item" style="background-image: url('jaket-biru.jpeg');"></div>
-                <div class="team-bg-item" style="background-image: url('jaket-hitam.jpeg');"></div>
-                <div class="team-bg-item" style="background-image: url('baju-putih.jpeg');"></div>
-            </div>
-            <div class="view-tentang-content">
-                <img src="logo.png" alt="Logo" style="height: 120px; margin-bottom: 20px; filter: drop-shadow(0 0 20px #00e5ff);" onerror="this.style.display='none'">
-                <h1 style="font-family: 'Orbitron'; color: #00e5ff; margin-bottom: 5px; text-shadow: 0 0 10px #000;">TROUBLEMAKER TEAM 18</h1>
-                <p style="color: #ffcc00; font-weight: bold; font-size: 16px; margin-bottom: 10px; text-shadow: 0 0 8px #000;">
-                    Gilang Pratama E. | Adriansyah Arifin I. | Abdul Rahman
-                </p>
-                <p style="color: #8ab4f8; max-width: 500px; line-height: 1.6; text-shadow: 0 0 5px #000; font-weight: bold;">
-                    Sistem Dashboard Kontrol & Monitoring Robot IoT.<br>Dikembangkan dengan MQTT WebSockets & Firebase Mission Control.
-                </p>
-                <div style="margin-top: 20px; font-family: monospace; color: #00e5ff; font-weight: bold; background: rgba(0,0,0,0.6); padding: 5px 15px; border-radius: 20px; border: 1px solid var(--border-color);">
-                    Versi 9.0 (Team 18 Object-Only + Live Control Chart)
+            <div class="view-tentang-scroll">
+                <div class="team-hero">
+                    <img src="logo.png" alt="Logo Troublemaker" class="team-hero-logo"
+                        onerror="this.style.display='none'">
+                    <h1>TROUBLEMAKER TEAM 18</h1>
+                    <p class="team-hero-sub">
+                        Sistem Dashboard Kontrol &amp; Monitoring Robot IoT.<br>
+                        Dikembangkan dengan MQTT WebSockets, ESP32-CAM Live Stream &amp; Firebase Mission Control.
+                    </p>
+                    <div class="team-version-pill">
+                        Versi 9.0 (Team 18 Object-Only + Live Control Chart)
+                    </div>
+                </div>
+
+                <div class="team-grid">
+                    <div class="team-card">
+                        <div class="team-photo-wrap">
+                            <img src="jaket-biru.jpeg" alt="Gilang Pratama E.">
+                        </div>
+                        <div class="team-card-body">
+                            <h3 class="team-member-name">Gilang Pratama E.</h3>
+                            <span class="team-role-badge">EMBEDDED SYSTEMS (ESP32) &amp; DATA QA</span>
+                            <p class="team-role-desc">
+                                Merancang arsitektur kode program ESP32 untuk kendali robot secara real-time sekaligus
+                                melakukan pengujian, kalibrasi, serta validasi akurasi data sensor dan aktuator.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="team-card">
+                        <div class="team-photo-wrap">
+                            <img src="jaket-hitam.jpeg" alt="Adriansyah Arifin Ilham">
+                        </div>
+                        <div class="team-card-body">
+                            <h3 class="team-member-name">Adriansyah Arifin Ilham</h3>
+                            <span class="team-role-badge">IOT DASHBOARD &amp; VISION ENGINEER</span>
+                            <p class="team-role-desc">
+                                Merancang antarmuka dashboard IoT interaktif berbasis MQTT WebSockets &amp; Vercel,
+                                serta mengembangkan sistem vision streaming dan konektivitas nirkabel ESP32-CAM.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="team-card">
+                        <div class="team-photo-wrap">
+                            <img src="baju-putih.jpeg" alt="Abdul Rahman">
+                        </div>
+                        <div class="team-card-body">
+                            <h3 class="team-member-name">Abdul Rahman</h3>
+                            <span class="team-role-badge">HARDWARE &amp; ROBOTICS ENGINEER</span>
+                            <p class="team-role-desc">
+                                Merancang konstruksi mekanik robot, merakit rangkaian elektronika serta manajemen daya,
+                                dan mengintegrasikan seluruh modul sensor dan driver motor.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -850,21 +2015,33 @@
 
         btnFullscreen.onclick = () => {
             const el = document.documentElement;
-            if (!document.fullscreenElement) {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
                 if (el.requestFullscreen) el.requestFullscreen();
                 else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
             } else {
                 if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             }
         };
-        document.addEventListener('fullscreenchange', () => {
-            btnFullscreen.innerHTML = document.fullscreenElement
+        const syncFullscreenUi = () => {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            document.body.classList.toggle('is-fullscreen', isFs);
+            btnFullscreen.innerHTML = isFs
                 ? '<i class="fa-solid fa-compress"></i>'
                 : '<i class="fa-solid fa-expand"></i>';
-        });
+            const reflowCharts = () => {
+                window.dispatchEvent(new Event('resize'));
+                if (typeof chartCtrl !== 'undefined' && chartCtrl) chartCtrl.resize();
+                if (typeof chartBig !== 'undefined' && chartBig) chartBig.resize();
+            };
+            setTimeout(reflowCharts, 80);
+            setTimeout(reflowCharts, 260);
+        };
+        document.addEventListener('fullscreenchange', syncFullscreenUi);
+        document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
 
         document.querySelectorAll('.menu-item').forEach(item => {
-            item.addEventListener('click', function() {
+            item.addEventListener('click', function () {
                 document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
                 document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
 
@@ -879,6 +2056,14 @@
 
         // --- 2. GLOBAL VARIABLES ---
         let batasHotspot = 50.0;
+        try {
+            const savedLimit = parseFloat(localStorage.getItem('tm_hotspot_limit'));
+            if (!isNaN(savedLimit) && savedLimit >= 25.0 && savedLimit <= 200.0) {
+                batasHotspot = savedLimit;
+                const inpHot = document.getElementById('input-hotspot');
+                if (inpHot) inpHot.value = savedLimit.toFixed(1);
+            }
+        } catch (_) { }
         let batasWarning = 40.0;
         let savedLogData = [];
         let notifikasiTerkirim = false;
@@ -928,7 +2113,7 @@
         function writeLog(msg, color = '#00e5ff') {
             const date = new Date();
             const dateStr = date.toLocaleDateString('en-GB');
-            const timeStr = date.toLocaleTimeString('id-ID', {hour12: false}).replace(/:/g, '.');
+            const timeStr = date.toLocaleTimeString('id-ID', { hour12: false }).replace(/:/g, '.');
             const timestamp = `[${dateStr} ${timeStr}]`;
 
             const html = `<span class="term-time">${timestamp}</span> <span style="color:${color}">${msg}</span>`;
@@ -944,20 +2129,20 @@
 
         // --- 4. MQTT SYSTEM ---
         const brokerUrl = 'wss://r81bc6e3.ala.asia-southeast1.emqxsl.com:8084/mqtt';
-        const options = { clientId: 'WebTroublemaker18_' + Math.random().toString(16).substring(2, 8), username: 'troublemaker', password: 'pondox8674', clean: true };
+        const options = { clientId: 'WebTroublemaker18_' + Math.random().toString(16).substring(2, 8), username: 'YOUR_MQTT_USERNAME', password: 'YOUR_MQTT_PASSWORD', clean: true };
 
-        const topik_kendali  = "troublemaker/robot/kendali";
-        const topik_speed    = "troublemaker/robot/speed";
-        const topik_suhu     = "troublemaker/robot/suhu";
+        const topik_kendali = "troublemaker/robot/kendali";
+        const topik_speed = "troublemaker/robot/speed";
+        const topik_suhu = "troublemaker/robot/suhu";
         const topik_firebase = "troublemaker/robot/firebase";
-        const topik_config   = "troublemaker/robot/config";
+        const topik_config = "troublemaker/robot/config";
 
         const webStatus = document.getElementById('web-status');
         const botStatus = document.getElementById('bot-status');
         const ctrlMlxBadge = document.getElementById('ctrl-mlx-badge');
         const client = mqtt.connect(brokerUrl, options);
 
-        function updateComponentStatus(isOnline, stMLX="1", stRTC="1", stSD="1", stOLED="1", objTemp=null) {
+        function updateComponentStatus(isOnline, stMLX = "1", stRTC = "1", stSD = "1", stOLED = "1", objTemp = null) {
             const compSensor = document.getElementById('comp-sensor');
             const compRTC = document.getElementById('comp-rtc');
             const compSD = document.getElementById('comp-sd');
@@ -1024,7 +2209,7 @@
         });
 
         // --- 5. CONTROL BINDINGS (ANTI-NYANGKUT + HEARTBEAT 150ms) ---
-        function sendCmd(topic, cmd, label, color) { if(client.connected) { client.publish(topic, cmd); if(label) writeLog(label, color); } }
+        function sendCmd(topic, cmd, label, color) { if (client.connected) { client.publish(topic, cmd); if (label) writeLog(label, color); } }
         const activeStopHandlers = new Set();
 
         function releaseAllButtons() {
@@ -1041,6 +2226,7 @@
             if (!el) return;
             let ditekan = false;
             let heartbeatTimer = null;
+            let stopBackupTimer = null;
             let activePointerId = null;
 
             const stop = (e) => {
@@ -1050,11 +2236,17 @@
                 el.classList.remove('pressed');
                 if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
                 if (activePointerId !== null) {
-                    try { if (el.hasPointerCapture && el.hasPointerCapture(activePointerId)) el.releasePointerCapture(activePointerId); } catch (_) {}
+                    try { if (el.hasPointerCapture && el.hasPointerCapture(activePointerId)) el.releasePointerCapture(activePointerId); } catch (_) { }
                     activePointerId = null;
                 }
                 activeStopHandlers.delete(stop);
                 sendCmd(topik_kendali, cmdOff, lblOff, '#e0fbfc');
+                if (stopBackupTimer) clearTimeout(stopBackupTimer);
+                stopBackupTimer = setTimeout(() => {
+                    if (!ditekan && activeStopHandlers.size === 0 && client.connected) {
+                        client.publish(topik_kendali, cmdOff);
+                    }
+                }, 45);
             };
 
             el.addEventListener('contextmenu', e => e.preventDefault());
@@ -1063,17 +2255,18 @@
                 if (e.cancelable) e.preventDefault();
                 if (ditekan) return;
                 ditekan = true;
+                if (stopBackupTimer) { clearTimeout(stopBackupTimer); stopBackupTimer = null; }
                 activePointerId = e.pointerId;
                 el.classList.add('pressed');
                 activeStopHandlers.add(stop);
-                try { if (el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch (_) {}
+                try { if (el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch (_) { }
 
                 sendCmd(topik_kendali, cmdOn, lblOn, color);
                 heartbeatTimer = setInterval(() => {
                     if (ditekan && client.connected) {
                         client.publish(topik_kendali, cmdOn);
                     }
-                }, 150);
+                }, 120);
             });
 
             el.addEventListener('pointerup', stop);
@@ -1105,8 +2298,10 @@
 
         let uiLenganDeg = 0;
         let uiCapitDeg = 0;
+        let servoSyncPauseUntil = 0;
         const SERVO_MIN = 0;
-        const SERVO_MAX = 180;
+        const SERVO_LENGAN_MAX = 150;
+        const SERVO_CAPIT_MAX = 60;
         const SERVO_STEP_LENGAN = 5;
         const SERVO_STEP_CAPIT = 5;
         const servoAngleLabel = document.getElementById('servo-angle-label');
@@ -1115,59 +2310,94 @@
         }
         updateServoAngleUi();
 
-        // Kontrol Servo: Semua servo ±5° per 1x tap; tidak menumpuk di MQTT & langsung berhenti di target
+        // Kontrol Servo: Tap = ±5° instan; Tahan tombol = gerak halus berkelanjutan (anti-nyangkut)
         const bindServoStepBtn = (id, targetAxis, deltaDeg, labelPrefix) => {
             const el = document.getElementById(id);
             if (!el) return;
-            let lastTapAt = 0;
+            let ditekan = false;
+            let holdDelayTimer = null;
+            let holdRepeatTimer = null;
+            let activePointerId = null;
 
-            const releaseVisual = () => el.classList.remove('pressed');
-
-            el.addEventListener('contextmenu', e => e.preventDefault());
-            el.addEventListener('pointerdown', e => {
-                if (e.cancelable) e.preventDefault();
-                const now = Date.now();
-                if (now - lastTapAt < 80) return;
-                lastTapAt = now;
-
-                el.classList.add('pressed');
+            const stepOnce = (silentLog = false) => {
                 if (!client.connected) {
-                    writeLog('Servo: Menunggu koneksi MQTT...', '#ffcc00');
-                    return;
+                    if (!silentLog) writeLog('Servo: Menunggu koneksi MQTT...', '#ffcc00');
+                    return false;
                 }
 
                 let cmd = '';
                 let newDeg = 0;
                 if (targetAxis === 'lengan') {
-                    newDeg = Math.max(SERVO_MIN, Math.min(SERVO_MAX, uiLenganDeg + deltaDeg));
+                    newDeg = Math.max(SERVO_MIN, Math.min(SERVO_LENGAN_MAX, uiLenganDeg + deltaDeg));
                     if (newDeg === uiLenganDeg) {
-                        writeLog(`Servo Lengan di batas (${newDeg}°)`, '#ffcc00');
-                        return;
+                        if (!silentLog) writeLog(`Servo Lengan di batas (${newDeg}°)`, '#ffcc00');
+                        return false;
                     }
                     uiLenganDeg = newDeg;
                     cmd = `L:${newDeg}`;
                 } else {
-                    newDeg = Math.max(SERVO_MIN, Math.min(SERVO_MAX, uiCapitDeg + deltaDeg));
+                    newDeg = Math.max(SERVO_MIN, Math.min(SERVO_CAPIT_MAX, uiCapitDeg + deltaDeg));
                     if (newDeg === uiCapitDeg) {
-                        writeLog(`Servo Capit di batas (${newDeg}°)`, '#ffcc00');
-                        return;
+                        if (!silentLog) writeLog(`Servo Capit di batas (${newDeg}°)`, '#ffcc00');
+                        return false;
                     }
                     uiCapitDeg = newDeg;
                     cmd = `C:${newDeg}`;
                 }
                 updateServoAngleUi();
-                sendCmd(topik_kendali, cmd, `${labelPrefix} -> ${newDeg}°`, '#8ab4f8');
+                servoSyncPauseUntil = Date.now() + 700;
+                sendCmd(topik_kendali, cmd, silentLog ? null : `${labelPrefix} -> ${newDeg}°`, '#8ab4f8');
+                return true;
+            };
+
+            const stop = (e) => {
+                if (e && e.cancelable) e.preventDefault();
+                if (!ditekan) return;
+                ditekan = false;
+                el.classList.remove('pressed');
+                if (holdDelayTimer) { clearTimeout(holdDelayTimer); holdDelayTimer = null; }
+                if (holdRepeatTimer) { clearInterval(holdRepeatTimer); holdRepeatTimer = null; }
+                if (activePointerId !== null) {
+                    try { if (el.hasPointerCapture && el.hasPointerCapture(activePointerId)) el.releasePointerCapture(activePointerId); } catch (_) { }
+                    activePointerId = null;
+                }
+                activeStopHandlers.delete(stop);
+            };
+
+            el.addEventListener('contextmenu', e => e.preventDefault());
+            el.addEventListener('pointerdown', e => {
+                if (e.cancelable) e.preventDefault();
+                if (ditekan) return;
+                ditekan = true;
+                activePointerId = e.pointerId;
+                el.classList.add('pressed');
+                activeStopHandlers.add(stop);
+                try { if (el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch (_) { }
+
+                if (stepOnce(false)) {
+                    holdDelayTimer = setTimeout(() => {
+                        if (!ditekan) return;
+                        holdRepeatTimer = setInterval(() => {
+                            if (!ditekan || !stepOnce(true)) {
+                                if (holdRepeatTimer) { clearInterval(holdRepeatTimer); holdRepeatTimer = null; }
+                            }
+                        }, 95);
+                    }, 190);
+                }
             });
 
-            el.addEventListener('pointerup', releaseVisual);
-            el.addEventListener('pointercancel', releaseVisual);
-            el.addEventListener('pointerleave', releaseVisual);
+            el.addEventListener('pointerup', stop);
+            el.addEventListener('pointercancel', stop);
+            el.addEventListener('lostpointercapture', stop);
+            el.addEventListener('pointerleave', (e) => {
+                if (!el.hasPointerCapture || !el.hasPointerCapture(e.pointerId)) stop(e);
+            });
         };
 
-        bindServoStepBtn('btn-cam-U', 'lengan',  SERVO_STEP_LENGAN, 'Lengan +5°');
+        bindServoStepBtn('btn-cam-U', 'lengan', SERVO_STEP_LENGAN, 'Lengan +5°');
         bindServoStepBtn('btn-cam-D', 'lengan', -SERVO_STEP_LENGAN, 'Lengan -5°');
-        bindServoStepBtn('btn-cam-L', 'capit',  -SERVO_STEP_CAPIT,  'Capit Buka -5°');
-        bindServoStepBtn('btn-cam-R', 'capit',   SERVO_STEP_CAPIT,  'Capit Tutup +5°');
+        bindServoStepBtn('btn-cam-L', 'capit', -SERVO_STEP_CAPIT, 'Capit Buka -5°');
+        bindServoStepBtn('btn-cam-R', 'capit', SERVO_STEP_CAPIT, 'Capit Tutup +5°');
 
         const btnServoReset = document.getElementById('btn-servo-reset');
         if (btnServoReset) {
@@ -1176,6 +2406,7 @@
                 uiLenganDeg = 0;
                 uiCapitDeg = 0;
                 updateServoAngleUi();
+                servoSyncPauseUntil = Date.now() + 700;
                 sendCmd(topik_kendali, 'SERVO_RESET', 'Reset Servo -> L:0° C:0°', '#8ab4f8');
             });
         }
@@ -1196,9 +2427,34 @@
         Chart.defaults.color = '#456191';
         Chart.defaults.font.family = 'Rajdhani';
 
+        const thresholdLinesPlugin = {
+            id: 'thresholdLinesPlugin',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea || !scales || !scales.y) return;
+                const yScale = scales.y;
+                const drawLimit = (val, color, dash) => {
+                    const y = yScale.getPixelForValue(val);
+                    if (y < chartArea.top || y > chartArea.bottom) return;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.setLineDash(dash);
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.5;
+                    ctx.moveTo(chartArea.left, y);
+                    ctx.lineTo(chartArea.right, y);
+                    ctx.stroke();
+                    ctx.restore();
+                };
+                drawLimit(batasWarning, '#ffcc00', [4, 4]);
+                drawLimit(batasHotspot, '#ff2a2a', [6, 4]);
+            }
+        };
+
         function createTempChart(canvasId) {
             return new Chart(document.getElementById(canvasId).getContext('2d'), {
                 type: 'line',
+                plugins: [thresholdLinesPlugin],
                 data: {
                     labels: [],
                     datasets: [
@@ -1238,16 +2494,24 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: { duration: 0 },
+                    layout: {
+                        padding: { top: 4, right: 4, bottom: 0, left: 0 }
+                    },
                     plugins: { legend: { display: false } },
                     scales: {
                         y: {
                             min: 20,
                             suggestedMax: 80,
-                            ticks: { stepSize: 20 },
-                            grid: { color: 'rgba(0, 229, 255, 0.1)' }
+                            ticks: {
+                                stepSize: 15,
+                                autoSkip: false,
+                                padding: 3,
+                                font: { size: 9.5 }
+                            },
+                            grid: { color: 'rgba(0, 229, 255, 0.12)' }
                         },
                         x: {
-                            ticks: { maxTicksLimit: 6, font: { size: 10 } },
+                            ticks: { maxTicksLimit: 6, font: { size: 9.5 }, padding: 2 },
                             grid: { color: 'rgba(0, 229, 255, 0.05)' }
                         }
                     }
@@ -1257,6 +2521,9 @@
 
         const chartCtrl = createTempChart('ctrlTempChart');
         const chartBig = createTempChart('bigTempChart');
+        [chartCtrl, chartBig].forEach((ch) => {
+            ch.data.datasets[1].label = `Batas Bahaya (${batasHotspot}°C)`;
+        });
 
         const tableBody = document.getElementById('data-table');
         function renderTable() {
@@ -1289,10 +2556,10 @@
 
             if (topic === topik_firebase) {
                 const parts = msg.toString().trim().split(',');
-                const fbState  = (parts[0] || '').trim().toUpperCase();
+                const fbState = (parts[0] || '').trim().toUpperCase();
                 const httpCode = (parts[1] || '--').trim();
-                const fbTemp   = parseFloat(parts[2] || '0');
-                const fbRtc    = (parts[3] || '').trim();
+                const fbTemp = parseFloat(parts[2] || '0');
+                const fbRtc = (parts[3] || '').trim();
 
                 let dateStr = new Date().toLocaleDateString('id-ID');
                 let timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
@@ -1363,9 +2630,9 @@
 
                 // MODE ERROR (E, stMLX, stRTC, stSD, stOLED, WaktuRTC)
                 if (p[0] === 'E') {
-                    const stMLX  = p.length > 1 ? p[1].trim() : "0";
-                    const stRTC  = p.length > 2 ? p[2].trim() : "0";
-                    const stSD   = p.length > 3 ? p[3].trim() : "0";
+                    const stMLX = p.length > 1 ? p[1].trim() : "0";
+                    const stRTC = p.length > 2 ? p[2].trim() : "0";
+                    const stSD = p.length > 3 ? p[3].trim() : "0";
                     const stOLED = p.length > 4 ? p[4].trim() : "0";
                     const rtcStr = p.length > 5 ? p[5].trim() : "";
 
@@ -1387,32 +2654,45 @@
                     window.isErrorState = false;
                 }
 
-                // Format baru (8/9 field tanpa suhuRuang):
-                // [0]SuhuObjek,[1]Waktu,[2]FileLog,[3]Jaringan,[4]MLX,[5]RTC,[6]SD,[7]OLED,[8]HotspotSent
+                // Format ([0]SuhuObjek,[1]Waktu,[2]FileLog,[3]Jaringan,[4]MLX,[5]RTC,[6]SD,[7]OLED,[8]HotspotSent,[9]PosLengan,[10]PosCapit)
                 const sObj = parseFloat(p[0]);
-                if (isNaN(sObj)) return;
-
-                const rtcStr      = p.length > 1 ? p[1].trim() : "";
-                const file        = p.length > 2 ? p[2].trim() : "";
-                const statusCode  = p.length > 3 ? p[3].trim() : "0";
-                const stMLX       = p.length > 4 ? p[4].trim() : "1";
-                const stRTC       = p.length > 5 ? p[5].trim() : "1";
-                const stSD        = p.length > 6 ? p[6].trim() : "1";
-                const stOLED      = p.length > 7 ? p[7].trim() : "1";
+                const rtcStr = p.length > 1 ? p[1].trim() : "";
+                const file = p.length > 2 ? p[2].trim() : "";
+                const statusCode = p.length > 3 ? p[3].trim() : "0";
+                const stMLX = p.length > 4 ? p[4].trim() : "1";
+                const stRTC = p.length > 5 ? p[5].trim() : "1";
+                const stSD = p.length > 6 ? p[6].trim() : "1";
+                const stOLED = p.length > 7 ? p[7].trim() : "1";
                 const hotspotSent = p.length > 8 ? p[8].trim() : "0";
 
-                updateComponentStatus(true, stMLX, stRTC, stSD, stOLED, sObj);
+                if (p.length >= 11 && Date.now() > servoSyncPauseUntil) {
+                    const srvL = parseInt(p[9], 10);
+                    const srvC = parseInt(p[10], 10);
+                    if (!isNaN(srvL) && !isNaN(srvC)) {
+                        const clampedL = Math.max(SERVO_MIN, Math.min(SERVO_LENGAN_MAX, srvL));
+                        const clampedC = Math.max(SERVO_MIN, Math.min(SERVO_CAPIT_MAX, srvC));
+                        if (clampedL !== uiLenganDeg || clampedC !== uiCapitDeg) {
+                            uiLenganDeg = clampedL;
+                            uiCapitDeg = clampedC;
+                            updateServoAngleUi();
+                        }
+                    }
+                }
+
+                const mlxValid = (stMLX === "1" && !isNaN(sObj));
+                updateComponentStatus(true, stMLX, stRTC, stSD, stOLED, mlxValid ? sObj : null);
 
                 const fbPill = document.getElementById('fb-hotspot-pill');
                 if (hotspotSent === "1") {
                     if (fbPill) fbPill.classList.add('sent');
                     if (!firebaseLogged) {
                         firebaseLogged = true;
-                        writeLog(`FIREBASE AKTIF: Data hotspot (${sObj.toFixed(1)}°C) telah tercatat di garudaoperationiot!`, "#00ff66");
+                        const fbValTxt = mlxValid ? `${sObj.toFixed(1)}°C` : '--°C';
+                        writeLog(`FIREBASE AKTIF: Data hotspot (${fbValTxt}) telah tercatat di garudaoperationiot!`, "#00ff66");
                         showFirebaseToast(
                             true,
                             "FIREBASE GARUDA AKTIF!",
-                            `Hotspot ${sObj.toFixed(1)} °C sudah terkirim ke dashboard garudaoperationiot.`,
+                            `Hotspot ${fbValTxt} sudah terkirim ke dashboard garudaoperationiot.`,
                             "SYNC OK"
                         );
                     }
@@ -1439,7 +2719,6 @@
 
                     if (!isNaN(t_dibaca_RTC)) {
                         latensiMs = Math.abs(t_diterima_dashboard - t_dibaca_RTC) % 1000;
-                        if (latensiMs < 15) latensiMs += Math.floor(Math.random() * 25) + 15;
 
                         const latDisplay = document.getElementById('latency-display');
                         latDisplay.innerText = latensiMs + " ms";
@@ -1455,15 +2734,37 @@
                     }
                 }
 
-                const objText = sObj.toFixed(1) + " °C";
-                document.getElementById('ctrl-temp-obj').innerText = objText;
-                document.getElementById('temp-obj-display').innerText = objText;
-
                 if (file && file !== fileLogTerakhir) {
                     fileLogTerakhir = file;
                     document.getElementById('file-display').innerText = file;
                     writeLog(`SD Write Update: ${file}`, '#ffcc00');
                 }
+
+                const fbColTxt = (hotspotSent === "1")
+                    ? (lastFirebaseHttpCode ? `TERKIRIM (${lastFirebaseHttpCode})` : "TERKIRIM OK")
+                    : "-";
+                const fbColCls = (hotspotSent === "1") ? "st-safe" : "";
+
+                if (!mlxValid) {
+                    document.getElementById('ctrl-temp-obj').innerText = "ERR";
+                    document.getElementById('temp-obj-display').innerText = "ERR";
+                    if (!window.isMlxErrorLogged) {
+                        writeLog("ERROR: Sensor MLX90614 terputus / gagal baca!", "#ff2a2a");
+                        window.isMlxErrorLogged = true;
+                    }
+                    savedLogData.unshift({ d: dateStr, t: timeStr, o: NaN, l: latensiMs, s: "SENSOR ERR", c: "st-danger", fb: fbColTxt, fbc: fbColCls });
+                    if (savedLogData.length > 60) savedLogData.pop();
+                    renderTable();
+                    return;
+                }
+                if (window.isMlxErrorLogged) {
+                    writeLog("Sensor MLX90614 kembali normal.", "#00ff66");
+                    window.isMlxErrorLogged = false;
+                }
+
+                const objText = sObj.toFixed(1) + " °C";
+                document.getElementById('ctrl-temp-obj').innerText = objText;
+                document.getElementById('temp-obj-display').innerText = objText;
 
                 let stTxt = "NORMAL", stCls = "st-safe";
                 if (statusCode === "-1") {
@@ -1484,11 +2785,6 @@
                 } else {
                     notifikasiTerkirim = false;
                 }
-
-                const fbColTxt = (hotspotSent === "1")
-                    ? (lastFirebaseHttpCode ? `TERKIRIM (${lastFirebaseHttpCode})` : "TERKIRIM OK")
-                    : "-";
-                const fbColCls = (hotspotSent === "1") ? "st-safe" : "";
 
                 savedLogData.unshift({ d: dateStr, t: timeStr, o: sObj, l: latensiMs, s: stTxt, c: stCls, fb: fbColTxt, fbc: fbColCls });
                 if (savedLogData.length > 60) savedLogData.pop();
@@ -1517,23 +2813,26 @@
         // --- 7. CONFIG & EXPORT ---
         document.getElementById('btn-save-config').onclick = () => {
             const val = parseFloat(document.getElementById('input-hotspot').value);
-            if (!isNaN(val)) {
-                batasHotspot = val;
-                firebaseLogged = false;
-                lastFirebaseHttpCode = "";
-                [chartCtrl, chartBig].forEach((ch) => {
-                    ch.data.datasets[1].label = `Batas Bahaya (${val}°C)`;
-                    ch.data.datasets[1].data.fill(val);
-                    ch.update();
-                });
-                if (client.connected) {
-                    client.publish(topik_config, val.toFixed(1));
-                    writeLog(`Config Sync -> Batas Hotspot ESP32 & Web: ${val.toFixed(1)}°C`, '#ffcc00');
-                } else {
-                    writeLog(`Config Web: Hotspot Limit -> ${val.toFixed(1)}°C`, '#ffcc00');
-                }
-                alert('Berhasil disimpan & disinkronkan ke ESP32!');
+            if (isNaN(val) || val < 25.0 || val > 200.0) {
+                alert('Nilai batas suhu harus antara 25.0 °C sampai 200.0 °C!');
+                return;
             }
+            batasHotspot = val;
+            try { localStorage.setItem('tm_hotspot_limit', val.toFixed(1)); } catch (_) { }
+            firebaseLogged = false;
+            lastFirebaseHttpCode = "";
+            [chartCtrl, chartBig].forEach((ch) => {
+                ch.data.datasets[1].label = `Batas Bahaya (${val}°C)`;
+                ch.data.datasets[1].data.fill(val);
+                ch.update();
+            });
+            if (client.connected) {
+                client.publish(topik_config, val.toFixed(1));
+                writeLog(`Config Sync -> Batas Hotspot ESP32 & Web: ${val.toFixed(1)}°C`, '#ffcc00');
+            } else {
+                writeLog(`Config Web: Hotspot Limit -> ${val.toFixed(1)}°C`, '#ffcc00');
+            }
+            alert('Berhasil disimpan & disinkronkan ke ESP32!');
         };
 
         document.getElementById('btn-export').onclick = () => {
@@ -1547,4 +2846,5 @@
         };
     </script>
 </body>
+
 </html>
