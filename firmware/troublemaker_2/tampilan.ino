@@ -85,7 +85,7 @@ void tampilSistemRealtime() {
 
   oled.setCursor(0, 54);
   oled.print("NET   : ");
-  if (statusJaringan == 0) oled.printf("ON (%ddBm)", WiFi.RSSI());
+  if (statusJaringan == 0) oled.print("ONLINE");
   else if (statusJaringan == 2) oled.print("RECONNECT");
   else oled.print("OFFLINE");
 
