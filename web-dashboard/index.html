@@ -1112,32 +1112,33 @@
             position: fixed;
             top: 12px;
             left: 50%;
-            transform: translate(-50%, -150%);
-            width: min(92vw, 430px);
-            background: rgba(4, 14, 28, 0.96);
+            transform: translate(-50%, -140%);
+            width: min(90vw, 390px);
+            background: rgba(5, 16, 34, 0.97);
             border: 1.5px solid var(--safe);
-            border-radius: 14px;
-            padding: 10px 14px;
+            border-radius: 12px;
+            padding: 8px 12px;
             display: flex;
             align-items: center;
-            gap: 12px;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 18px rgba(0, 255, 102, 0.28);
-            backdrop-filter: blur(8px);
+            gap: 10px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
             z-index: 2500;
             opacity: 0;
+            visibility: hidden;
             pointer-events: none;
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+            transition: transform 0.18s ease-out, opacity 0.16s ease-out, visibility 0.18s;
         }
 
         .fb-toast.show {
             transform: translate(-50%, 0);
             opacity: 1;
+            visibility: visible;
             pointer-events: auto;
         }
 
         .fb-toast.error {
             border-color: var(--danger);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 18px rgba(255, 42, 42, 0.32);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
         }
 
         .fb-toast-icon {
@@ -2046,11 +2047,29 @@
                 document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
 
                 this.classList.add('active');
-                document.getElementById(this.getAttribute('data-target')).classList.add('active');
+                const targetId = this.getAttribute('data-target');
+                document.getElementById(targetId).classList.add('active');
 
                 const words = this.innerText.trim().split(' ');
                 pageTitle.innerHTML = `${words[0]} <span>${words.slice(1).join(' ')}</span>`;
                 toggleMenu();
+
+                if (targetId === 'tab-data') {
+                    if (typeof tableDirty !== 'undefined' && tableDirty) renderTable(true);
+                    if (typeof chartBig !== 'undefined' && chartBig) {
+                        chartBig.resize();
+                        if (typeof chartBigDirty !== 'undefined' && chartBigDirty) {
+                            chartBigDirty = false;
+                            chartBig.update('none');
+                        }
+                    }
+                } else if (targetId === 'tab-ctrl' && typeof chartCtrl !== 'undefined' && chartCtrl) {
+                    chartCtrl.resize();
+                    if (typeof chartCtrlDirty !== 'undefined' && chartCtrlDirty) {
+                        chartCtrlDirty = false;
+                        chartCtrl.update('none');
+                    }
+                }
             });
         });
 
@@ -2070,6 +2089,12 @@
         let firebaseLogged = false;
         let lastFirebaseHttpCode = "";
         let fbToastTimer = null;
+        let lastFbToastType = "";
+        let lastFbToastAt = 0;
+        let tableDirty = false;
+        let chartCtrlDirty = false;
+        let chartBigDirty = false;
+        const FB_TOAST_DURATION_MS = 1800;
         let fileLogTerakhir = "/log.csv";
         let espTimeout;
         let tertinggiSuhu = 80;
@@ -2097,7 +2122,8 @@
             if (fbToastTimer) clearTimeout(fbToastTimer);
             fbToastTimer = setTimeout(() => {
                 fbToastEl.classList.remove('show');
-            }, 5500);
+                fbToastTimer = null;
+            }, FB_TOAST_DURATION_MS);
         }
 
         if (fbToastClose) {
@@ -2526,16 +2552,22 @@
         });
 
         const tableBody = document.getElementById('data-table');
-        function renderTable() {
-            tableBody.innerHTML = '';
+        const tabDataEl = document.getElementById('tab-data');
+        const tabCtrlEl = document.getElementById('tab-ctrl');
+        function renderTable(force = false) {
+            if (!force && tabDataEl && !tabDataEl.classList.contains('active')) {
+                tableDirty = true;
+                return;
+            }
+            tableDirty = false;
             const maxRows = Math.min(savedLogData.length, 25);
+            const rows = [];
             for (let i = 0; i < maxRows; i++) {
                 const row = savedLogData[i];
-                const tr = document.createElement('tr');
                 const tempTxt = isNaN(row.o) ? '--' : `${row.o.toFixed(1)} °C`;
-                tr.innerHTML = `<td>${i + 1}</td><td>${row.d}</td><td>${row.t}</td><td>${tempTxt}</td><td style="color:var(--safe)">${row.l} ms</td><td class="${row.c}">${row.s}</td><td class="${row.fbc || ''}">${row.fb || '-'}</td>`;
-                tableBody.appendChild(tr);
+                rows.push(`<tr><td>${i + 1}</td><td>${row.d}</td><td>${row.t}</td><td>${tempTxt}</td><td style="color:var(--safe)">${row.l} ms</td><td class="${row.c}">${row.s}</td><td class="${row.fbc || ''}">${row.fb || '-'}</td></tr>`);
             }
+            tableBody.innerHTML = rows.join('');
         }
 
         function parseRtcTimestampMs(rtcStr) {
@@ -2572,6 +2604,8 @@
                 const fbPill = document.getElementById('fb-hotspot-pill');
 
                 if (fbState === 'OK') {
+                    const nowMs = Date.now();
+                    const firstOkNotice = !firebaseLogged || lastFbToastType !== 'OK' || (nowMs - lastFbToastAt > 10000);
                     firebaseLogged = true;
                     lastFirebaseHttpCode = httpCode;
                     if (fbPill) {
@@ -2580,12 +2614,16 @@
                     }
 
                     writeLog(`FIREBASE TERKIRIM (HTTP ${httpCode}): Suhu ${tempLabel}°C -> garudaoperationiot OK!`, "#00ff66");
-                    showFirebaseToast(
-                        true,
-                        "FIREBASE GARUDA TERKIRIM!",
-                        `Suhu hotspot ${tempLabel} °C berhasil dikirim ke dashboard garudaoperationiot.`,
-                        `HTTP ${httpCode} • ${timeStr}`
-                    );
+                    if (firstOkNotice) {
+                        lastFbToastType = 'OK';
+                        lastFbToastAt = nowMs;
+                        showFirebaseToast(
+                            true,
+                            "FIREBASE TERKIRIM!",
+                            `Hotspot ${tempLabel} °C terkirim ke Firebase Garuda.`,
+                            `HTTP ${httpCode} • ${timeStr}`
+                        );
+                    }
 
                     savedLogData.unshift({
                         d: dateStr,
@@ -2600,13 +2638,19 @@
                     if (savedLogData.length > 60) savedLogData.pop();
                     renderTable();
                 } else {
+                    const nowMs = Date.now();
+                    const showErrToast = (lastFbToastType !== 'ERR') || (nowMs - lastFbToastAt > 15000);
                     writeLog(`FIREBASE GAGAL (HTTP ${httpCode}): Gagal kirim suhu ${tempLabel}°C ke garudaoperationiot!`, "#ff2a2a");
-                    showFirebaseToast(
-                        false,
-                        "GAGAL KIRIM KE FIREBASE!",
-                        `Gagal mengirim hotspot ${tempLabel} °C ke garudaoperationiot (ESP32 coba ulang).`,
-                        `HTTP ${httpCode} • ${timeStr}`
-                    );
+                    if (showErrToast) {
+                        lastFbToastType = 'ERR';
+                        lastFbToastAt = nowMs;
+                        showFirebaseToast(
+                            false,
+                            "GAGAL KIRIM FIREBASE!",
+                            `Hotspot ${tempLabel} °C gagal terkirim (ESP32 coba ulang).`,
+                            `HTTP ${httpCode} • ${timeStr}`
+                        );
+                    }
 
                     savedLogData.unshift({
                         d: dateStr,
@@ -2687,19 +2731,25 @@
                     if (fbPill) fbPill.classList.add('sent');
                     if (!firebaseLogged) {
                         firebaseLogged = true;
+                        const nowMs = Date.now();
                         const fbValTxt = mlxValid ? `${sObj.toFixed(1)}°C` : '--°C';
                         writeLog(`FIREBASE AKTIF: Data hotspot (${fbValTxt}) telah tercatat di garudaoperationiot!`, "#00ff66");
-                        showFirebaseToast(
-                            true,
-                            "FIREBASE GARUDA AKTIF!",
-                            `Hotspot ${fbValTxt} sudah terkirim ke dashboard garudaoperationiot.`,
-                            "SYNC OK"
-                        );
+                        if (lastFbToastType !== 'OK' || (nowMs - lastFbToastAt > 10000)) {
+                            lastFbToastType = 'OK';
+                            lastFbToastAt = nowMs;
+                            showFirebaseToast(
+                                true,
+                                "FIREBASE GARUDA AKTIF!",
+                                `Hotspot ${fbValTxt} sudah terkirim ke dashboard.`,
+                                "SYNC OK"
+                            );
+                        }
                     }
                 } else {
                     if (firebaseLogged) {
                         firebaseLogged = false;
                         lastFirebaseHttpCode = "";
+                        lastFbToastType = "";
                     }
                     if (fbPill) {
                         fbPill.classList.remove('sent');
@@ -2794,7 +2844,12 @@
                     tertinggiSuhu = Math.ceil(sObj + 10);
                 }
 
-                [chartCtrl, chartBig].forEach((ch) => {
+                const ctrlActive = !tabCtrlEl || tabCtrlEl.classList.contains('active');
+                const bigActive = !tabDataEl || tabDataEl.classList.contains('active');
+                [
+                    { ch: chartCtrl, active: ctrlActive, setDirty: () => { chartCtrlDirty = true; } },
+                    { ch: chartBig, active: bigActive, setDirty: () => { chartBigDirty = true; } }
+                ].forEach(({ ch, active, setDirty }) => {
                     ch.data.labels.push(timeStr);
                     ch.data.datasets[0].data.push(sObj);
                     ch.data.datasets[1].data.push(batasHotspot);
@@ -2805,7 +2860,8 @@
                         ch.data.datasets.forEach(ds => ds.data.shift());
                     }
                     ch.options.scales.y.suggestedMax = tertinggiSuhu;
-                    ch.update();
+                    if (active) ch.update('none');
+                    else setDirty();
                 });
             }
         });
@@ -2821,10 +2877,12 @@
             try { localStorage.setItem('tm_hotspot_limit', val.toFixed(1)); } catch (_) { }
             firebaseLogged = false;
             lastFirebaseHttpCode = "";
+            lastFbToastType = "";
+            lastFbToastAt = 0;
             [chartCtrl, chartBig].forEach((ch) => {
                 ch.data.datasets[1].label = `Batas Bahaya (${val}°C)`;
                 ch.data.datasets[1].data.fill(val);
-                ch.update();
+                ch.update('none');
             });
             if (client.connected) {
                 client.publish(topik_config, val.toFixed(1));
