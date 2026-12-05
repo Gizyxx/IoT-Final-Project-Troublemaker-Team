@@ -130,6 +130,7 @@ void cekKomponenCepat() {
     }
     if (!stMLX) {
       bool ok = mlx.begin();
+      Wire.setClock(100000);
       portENTER_CRITICAL(&muxData);
       stMLX = ok;
       portEXIT_CRITICAL(&muxData);

@@ -125,6 +125,59 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
   }
 }
 
+static volatile byte fbConsecutiveFail = 0;
+
+static bool eksekusiPatchFirebase(float triggerTemp, float curLimit, const char* triggerTime, const char* targetUrl) {
+  Serial.printf("[FIREBASE] Mengirim PATCH ke %s (Suhu=%.2f C >= %.1f C | FreeHeap=%u | MaxAlloc=%u)...\n",
+                targetUrl, triggerTemp, curLimit, (unsigned int)ESP.getFreeHeap(), (unsigned int)ESP.getMaxAllocHeap());
+
+  WiFiClientSecure fbClient;
+  fbClient.setInsecure();
+  fbClient.setHandshakeTimeout(8);
+
+  HTTPClient http;
+  http.setReuse(false);
+  http.setTimeout(8000);
+  if (!http.begin(fbClient, targetUrl)) {
+    Serial.println("[FIREBASE] Gagal inisialisasi koneksi HTTPS.");
+    fbClient.stop();
+    if (fbConsecutiveFail < 200) fbConsecutiveFail++;
+    portENTER_CRITICAL(&muxData);
+    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "ERR,-1,%.2f,%s", triggerTemp, triggerTime);
+    adaStatusFirebaseMQTT = true;
+    portEXIT_CRITICAL(&muxData);
+    return false;
+  }
+
+  http.addHeader("Content-Type", "application/json");
+  int httpResponseCode = http.PATCH("{\"hotspot\":true}");
+  bool sukses = (httpResponseCode >= 200 && httpResponseCode < 300);
+
+  if (sukses) {
+    Serial.printf("[FIREBASE] HTTP Response: %d | Hotspot berhasil dikirim!\n", httpResponseCode);
+    Serial.println(http.getString());
+    fbConsecutiveFail = 0;
+    portENTER_CRITICAL(&muxData);
+    hotspotNotified = true;
+    needFirebaseHotspot = false;
+    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "OK,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
+    adaStatusFirebaseMQTT = true;
+    portEXIT_CRITICAL(&muxData);
+  } else {
+    Serial.printf("[FIREBASE] Gagal mengirim data: %d (%s)\n",
+                  httpResponseCode, http.errorToString(httpResponseCode).c_str());
+    if (fbConsecutiveFail < 200) fbConsecutiveFail++;
+    portENTER_CRITICAL(&muxData);
+    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "ERR,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
+    adaStatusFirebaseMQTT = true;
+    portEXIT_CRITICAL(&muxData);
+  }
+
+  http.end();
+  fbClient.stop();
+  return sukses;
+}
+
 static void taskKirimFirebase(void* pvParameters) {
   (void)pvParameters;
 
@@ -144,59 +197,13 @@ static void taskKirimFirebase(void* pvParameters) {
   targetUrl[sizeof(targetUrl) - 1] = '\0';
   portEXIT_CRITICAL(&muxData);
 
-  // Guard ganda: batalkan hanya jika flag sudah dicabut / WiFi putus (tetap kirim walau suhu sesaat turun setelah terkonfirmasi 2x)
-  if (!perluKirim || WiFi.status() != WL_CONNECTED) {
-    portENTER_CRITICAL(&muxData);
-    firebaseSedangKirim = false;
-    portEXIT_CRITICAL(&muxData);
-    vTaskDelete(NULL);
-    return;
+  if (perluKirim && WiFi.status() == WL_CONNECTED) {
+    eksekusiPatchFirebase(triggerTemp, curLimit, triggerTime, targetUrl);
   }
 
-  Serial.printf("[FIREBASE] Mengirim PATCH ke %s (Suhu=%.2f C >= %.1f C | Heap=%u)...\n",
-                targetUrl, triggerTemp, curLimit, (unsigned int)ESP.getFreeHeap());
-
-  WiFiClientSecure fbClient;
-  fbClient.setInsecure();
-  fbClient.setHandshakeTimeout(4);
-
-  HTTPClient http;
-  http.setReuse(false);
-  http.setTimeout(3500);
-  if (!http.begin(fbClient, targetUrl)) {
-    Serial.println("[FIREBASE] Gagal inisialisasi koneksi HTTPS.");
-    portENTER_CRITICAL(&muxData);
-    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "ERR,-1,%.2f,%s", triggerTemp, triggerTime);
-    adaStatusFirebaseMQTT = true;
-    firebaseSedangKirim = false;
-    portEXIT_CRITICAL(&muxData);
-    vTaskDelete(NULL);
-    return;
-  }
-
-  http.addHeader("Content-Type", "application/json");
-  int httpResponseCode = http.PATCH("{\"hotspot\":true}");
-
-  if (httpResponseCode >= 200 && httpResponseCode < 300) {
-    Serial.printf("[FIREBASE] HTTP Response: %d | Hotspot berhasil dikirim!\n", httpResponseCode);
-    Serial.println(http.getString());
-    portENTER_CRITICAL(&muxData);
-    hotspotNotified = true;
-    needFirebaseHotspot = false;
-    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "OK,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
-    adaStatusFirebaseMQTT = true;
-    firebaseSedangKirim = false;
-    portEXIT_CRITICAL(&muxData);
-  } else {
-    Serial.printf("[FIREBASE] Gagal mengirim data: %d\n", httpResponseCode);
-    portENTER_CRITICAL(&muxData);
-    snprintf(fbStatusMsgSiap, sizeof(fbStatusMsgSiap), "ERR,%d,%.2f,%s", httpResponseCode, triggerTemp, triggerTime);
-    adaStatusFirebaseMQTT = true;
-    firebaseSedangKirim = false;
-    portEXIT_CRITICAL(&muxData);
-  }
-
-  http.end();
+  portENTER_CRITICAL(&muxData);
+  firebaseSedangKirim = false;
+  portEXIT_CRITICAL(&muxData);
   vTaskDelete(NULL);
 }
 
@@ -206,18 +213,61 @@ void kirimDataHotspot() {
     return;
   }
 
+  float triggerTemp = 0.0f;
+  float curLimit = TEMP_DANGER_LIMIT;
+  bool perluKirim = false;
+  char triggerTime[25];
+  char targetUrl[140];
+
   portENTER_CRITICAL(&muxData);
-  bool sudahJalan = firebaseSedangKirim;
-  if (!sudahJalan) {
-    firebaseSedangKirim = true;
+  if (firebaseSedangKirim) {
+    portEXIT_CRITICAL(&muxData);
+    return;
   }
+  firebaseSedangKirim = true;
+  triggerTemp = (hotspotTriggerTemp > 0.0f) ? hotspotTriggerTemp : suhuObjek;
+  curLimit = batasSuhuHotspot;
+  perluKirim = (needFirebaseHotspot && !hotspotNotified);
+  strncpy(triggerTime, hotspotTriggerTime, sizeof(triggerTime) - 1);
+  triggerTime[sizeof(triggerTime) - 1] = '\0';
+  strncpy(targetUrl, firebaseUrl, sizeof(targetUrl) - 1);
+  targetUrl[sizeof(targetUrl) - 1] = '\0';
   portEXIT_CRITICAL(&muxData);
 
-  if (sudahJalan) return;
+  if (!perluKirim) {
+    portENTER_CRITICAL(&muxData);
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
+    return;
+  }
 
-  BaseType_t res = xTaskCreatePinnedToCore(taskKirimFirebase, "TaskFB", 8192, NULL, 1, NULL, 0);
+  // Jika contiguous DRAM tidak cukup untuk 2 TLS bersamaan ATAU percobaan sebelumnya gagal,
+  // bebaskan sementara socket TLS MQTT agar Firebase PATCH mendapat 100% RAM TLS & pasti HTTP 200.
+  uint32_t maxAlloc = ESP.getMaxAllocHeap();
+  if (maxAlloc < 48000 || fbConsecutiveFail >= 1) {
+    Serial.printf("[FIREBASE] Mode Heap-Safe Aktif (MaxAlloc=%u, Fail=%u): jeda MQTT sesaat...\n",
+                  (unsigned int)maxAlloc, fbConsecutiveFail);
+    if (mqtt.connected()) mqtt.disconnect();
+    espClient.stop();
+    statusJaringan = 2;
+    vTaskDelay(pdMS_TO_TICKS(40));
+
+    eksekusiPatchFirebase(triggerTemp, curLimit, triggerTime, targetUrl);
+
+    portENTER_CRITICAL(&muxData);
+    firebaseSedangKirim = false;
+    portEXIT_CRITICAL(&muxData);
+    return;
+  }
+
+  BaseType_t res = xTaskCreatePinnedToCore(taskKirimFirebase, "TaskFB", 12288, NULL, 2, NULL, 0);
   if (res != pdPASS) {
-    Serial.println("[FIREBASE] Gagal membuat task HTTPS (heap rendah).");
+    Serial.println("[FIREBASE] Gagal membuat task async -> fallback kirim sinkron...");
+    if (mqtt.connected()) mqtt.disconnect();
+    espClient.stop();
+    statusJaringan = 2;
+    vTaskDelay(pdMS_TO_TICKS(40));
+    eksekusiPatchFirebase(triggerTemp, curLimit, triggerTime, targetUrl);
     portENTER_CRITICAL(&muxData);
     firebaseSedangKirim = false;
     portEXIT_CRITICAL(&muxData);
@@ -288,9 +338,12 @@ void loopKomunikasi(void* pvParameters) {
       perluKirimFB = (needFirebaseHotspot && !hotspotNotified && !firebaseSedangKirim);
       portEXIT_CRITICAL(&muxData);
 
-      if (perluKirimFB && (millis() - lastFirebaseHotspotMs >= INTERVAL_FIREBASE_HOTSPOT_MS)) {
+      if (perluKirimFB && (lastFirebaseHotspotMs == 0 || (millis() - lastFirebaseHotspotMs >= INTERVAL_FIREBASE_HOTSPOT_MS))) {
         lastFirebaseHotspotMs = millis();
         kirimDataHotspot();
+        if (!mqtt.connected()) {
+          lastMqttCheck = 0;  // Reconnect MQTT langsung tanpa jeda 3s setelah Mode Heap-Safe Firebase
+        }
       }
 
       // 2. Cek Koneksi MQTT

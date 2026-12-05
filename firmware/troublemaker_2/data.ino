@@ -72,12 +72,13 @@ void simpanDanKirimData() {
     stSD = false;
   }
 
-  // 3. Deteksi Hotspot >= batasSuhuHotspot (konfirmasi 2x baca berturut-turut; sekali terpicu tetap mencoba kirim walau suhu turun sesaat)
+  // 3. Deteksi Hotspot >= batasSuhuHotspot (picu instan pada bacaan valid <250 C; konfirmasi 2x jika >=250 C)
   bool curHotspotSent = false;
   portENTER_CRITICAL(&muxData);
   if (curMlxOk && curTemp >= batasBahaya) {
     if (confirmHotspotCount < 10) confirmHotspotCount++;
-    if (confirmHotspotCount >= 2 && !hotspotNotified) {
+    bool validInstant = (curTemp < 250.0f) || (confirmHotspotCount >= 2);
+    if (validInstant && !hotspotNotified) {
       if (!needFirebaseHotspot) {
         hotspotTriggerTemp = curTemp;
         strncpy(hotspotTriggerTime, curWaktu, sizeof(hotspotTriggerTime) - 1);
