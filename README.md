@@ -222,7 +222,7 @@ For public repository safety, `MQTT_USER` and `MQTT_PASS` inside [`firmware/trou
 
 | Topic | Direction | Payload Format | Purpose |
 | :--- | :--- | :--- | :--- |
-| `troublemaker/robot/kendali` | Web → ESP32 | `MAJU`, `MUNDUR`, `KIRI`, `KANAN`, `STOP`, `L:<0-150>`, `C:<0-60>`, `SERVO_RESET`, `CAPIT_STOP` | Motor drive & 2-DOF servo actuation |
+| `troublemaker/robot/kendali` | Web → ESP32 | `MAJU`, `MUNDUR`, `KIRI`, `KANAN`, `STOP`, `L:<0-180>`, `C:<0-180>`, `SERVO_RESET`, `CAPIT_STOP` | Motor drive & 2-DOF servo actuation |
 | `troublemaker/robot/speed` | Web → ESP32 | `0`–`255` | Motor PWM speed limit |
 | `troublemaker/robot/config` | Web → ESP32 | `25.0`–`200.0` | Dynamic Firebase hotspot threshold (`°C`) |
 | `troublemaker/robot/suhu` | ESP32 → Web | `tempObj,rtcTime,logFile,netStatus,stMLX,stRTC,stSD,stOLED,hotspotSent,posL,posC` | `1 Hz` sensor telemetry, subsystem health & servo sync |

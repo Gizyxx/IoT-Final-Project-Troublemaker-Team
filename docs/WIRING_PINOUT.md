@@ -45,8 +45,8 @@ Shared by **OLED SSD1306 (`0x3C`)**, **MLX90614 (`0x5A`)**, and **DS3231 RTC (`0
 
 | Actuator | Servo Model | ESP32 GPIO | LEDC Timer | Angle Limits | Pulse Limits | Step |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `servoCapit` (Gripper) | Futaba S3010 | `GPIO 16` | Timer `0` | `0°–60°` | `600–2350 µs` | `±5°` |
-| `servoLengan` (Arm Lift) | MG996R | `GPIO 4` | Timer `1` | `0°–150°` | `580–2350 µs` | `±5°` |
+| `servoCapit` (Gripper) | Futaba S3010 | `GPIO 16` | Timer `0` | `0°–180°` | `600–2350 µs` | `±5°` |
+| `servoLengan` (Arm Lift) | MG996R | `GPIO 4` | Timer `1` | `0°–180°` | `580–2350 µs` | `±5°` |
 
 - Both servos initialize smoothly to `0°` (`SERVO_DEFAULT_DEG`) and ramp at `≤ 2° / 10 ms` (`~200°/s`) to eliminate high-inrush current spikes when moving alongside DC motors.
 

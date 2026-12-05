@@ -52,11 +52,11 @@ const unsigned long INTERVAL_FIREBASE_HOTSPOT_MS = 5000;
 #define SERVO_STEP_LENGAN_DEG 5
 #define SERVO_STEP_CAPIT_DEG 5
 #define SERVO_MIN_DEG 0
-#define SERVO_MAX_DEG 150
+#define SERVO_MAX_DEG 180
 #define SERVO_LENGAN_MIN_DEG 0
-#define SERVO_LENGAN_MAX_DEG 150
+#define SERVO_LENGAN_MAX_DEG 180
 #define SERVO_CAPIT_MIN_DEG 0
-#define SERVO_CAPIT_MAX_DEG 60
+#define SERVO_CAPIT_MAX_DEG 180
 #define SERVO_MIN_US 500
 #define SERVO_MAX_US 2400
 #define SERVO_LENGAN_MIN_US 580           // Batas bawah aman MG996R (cegah dengung/getar di 0 deg)
