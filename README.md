@@ -125,7 +125,7 @@ Full pin tables and timer assignments are documented in [`docs/WIRING_PINOUT.md`
 | **2. Telemetry & Logger** | `DS3231` RTC + NTP drift sync, MicroSD `/logN.csv`, OLED readout, live `Chart.js` & CSV export | [`data.ino`](firmware/troublemaker_2/data.ino), [`tampilan.ino`](firmware/troublemaker_2/tampilan.ino), [`index.html`](web-dashboard/index.html) |
 | **3. Remote Control** | L298N soft-start + `1800 ms` failsafe, `2°/10ms` servo ramp, `WiFiManager` portal | [`actuator.ino`](firmware/troublemaker_2/actuator.ino), [`komunikasi.ino`](firmware/troublemaker_2/komunikasi.ino) |
 | **4. Video Streaming** | Single-port WebSocket pipelined pull (`2x`) + async MJPEG, `troublemaker.local` mDNS, `90°` UI rotation | [`ESP32CAM.ino`](firmware/ESP32CAM/ESP32CAM.ino) |
-| **5. Mission Notification** | 2-sample hotspot latch (`>= 50.0°C`) → `HTTPS PATCH {"hotspot":true}` + `5 s` retry + MQTT feedback | [`komunikasi.ino`](firmware/troublemaker_2/komunikasi.ino), [`data.ino`](firmware/troublemaker_2/data.ino) |
+| **5. Mission Notification** | Instant valid hotspot latch (`>= 50.0°C`) → Heap-Safe `HTTPS PATCH {"hotspot":true}` (`8 s` timeout) + `5 s` retry + MQTT feedback | [`komunikasi.ino`](firmware/troublemaker_2/komunikasi.ino), [`data.ino`](firmware/troublemaker_2/data.ino) |
 | **6. Power & Safety** | Isolated buck rail, bulk decoupling, H-bridge `250 µs` dead-time, separate LEDC timers | [`docs/WIRING_PINOUT.md`](docs/WIRING_PINOUT.md) |
 
 ---

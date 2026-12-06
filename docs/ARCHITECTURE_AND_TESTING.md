@@ -9,7 +9,7 @@ Technical engineering reference for the **Troublemaker Team 18** IoT Rescue Bot 
 | FreeRTOS Task | Core | Priority | Stack | Period / Trigger | Responsibilities |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `TaskJaringan` (`loopKomunikasi`) | Core `0` | `2` | `16384 B` | Continuous (`1–2 ms` yield) | Wi-Fi fast reconnect (`1s` + `3.5s`), background NTP sync, EMQX MQTTS (`8883`) pub/sub, spawns `TaskFB` |
-| `TaskFB` (`taskKirimFirebase`) | Core `0` | `1` | `8192 B` | Event-triggered (`>= 50.0°C`) | Non-blocking HTTPS `PATCH {"hotspot":true}` to Firebase RTDB (`3.5s` timeout, `5s` retry latch) |
+| `TaskFB` (`taskKirimFirebase`) | Core `0` | `2` | `12288 B` | Event-triggered (`>= 50.0°C`) | HTTPS `PATCH {"hotspot":true}` to Firebase RTDB (`8s` timeout, `5s` retry latch, auto Heap-Safe exclusive TLS slot if `MaxAlloc < 48 KB` or retry) |
 | `TaskKontrol` (`loopKontrol`) | Core `1` | `3` | `4096 B` | Deterministic `10 ms` (`vTaskDelayUntil`) | L298N direction + soft-start PWM + `1800 ms` dead-man failsafe + `2°/10ms` servo ramp |
 | `TaskTelemetry` (`loopTelemetry`) | Core `1` | `1` | `8192 B` | `1000 ms` telemetry loop | I²C fault check (`0x3C`, `0x5A`), DS3231/NTP timestamp, MLX90614 read, MicroSD log, OLED refresh, BOOT reset button |
 
@@ -31,9 +31,9 @@ Thread safety between Core 0 and Core 1 is enforced via FreeRTOS critical sectio
 - **Resilient MicroSD Logging:** Sensor errors record `ERR` in `/logN.csv` instead of stale temperatures; card removal/re-insertion recovers every `5 seconds`.
 
 ### Firebase Hotspot Checkpoint State Machine
-1. `suhuObjek >= batasSuhuHotspot` (default `50.0°C`, configurable `25.0–200.0°C`) confirmed for **2 consecutive readings** (`>= 2s`) latches `needFirebaseHotspot = true` with `hotspotTriggerTemp` & `hotspotTriggerTime`.
-2. `TaskFB` executes `HTTP PATCH {"hotspot":true}` to `https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/<teamId>.json` (default `team14`, configurable via `WiFiManager`).
-3. Result (`OK,<code>,<temp>,<time>` or `ERR,<code>,<temp>,<time>`) is published on `troublemaker/robot/firebase` and shown via dashboard toast, terminal log, and `ACTIVITY LOG` table.
+1. Valid `MLX90614` readings (`suhuObjek >= batasSuhuHotspot`, default `50.0°C`, configurable `25.0–200.0°C`) trigger `needFirebaseHotspot = true` immediately when `< 250.0°C` (or after `2` consecutive readings if `>= 250.0°C` for spike rejection), latching `hotspotTriggerTemp` & `hotspotTriggerTime`.
+2. `kirimDataHotspot()` checks contiguous free DRAM (`ESP.getMaxAllocHeap()`): when `>= 48 KB` on initial attempt, `TaskFB` (`12288 B` stack, Priority `2`, `8s` timeout) runs concurrently; if contiguous heap is tight or a previous attempt failed (`fbConsecutiveFail >= 1`), **Heap-Safe Mode** pauses MQTT briefly (`mqtt.disconnect(); espClient.stop();`) so Firebase `HTTP PATCH {"hotspot":true}` gets 100% TLS heap and immediately forces `lastMqttCheck = 0` to reconnect MQTT in `< 1s`.
+3. Result (`OK,<code>,<temp>,<time>` or `ERR,<code>,<temp>,<time>`) is published on `troublemaker/robot/firebase` and shown via lightweight dashboard toast (`<= 2s`), terminal log, and `ACTIVITY LOG` table.
 4. On failure, retries every `5000 ms` until accepted; after `OK`, `5.0°C` hysteresis resets the trigger when cooled below `batasBahaya - 5.0°C`.
 
 ---
@@ -60,4 +60,4 @@ Thread safety between Core 0 and Core 1 is enforced via FreeRTOS critical sectio
 - [ ] **5-Minute Continuous Stress Test:** Drive motors + articulate arm/gripper + stream ESP32-CAM simultaneously for ≥5 minutes with zero brownout resets or MQTT disconnects.
 - [ ] **Subsystem Full Array Check:** Verify `MLX90614`, `DS3231` timestamp, `MicroSD` `/logN.csv` output, `OLED` readout, `EMQX` online badge, and `ESP32-CAM` live feed.
 - [ ] **Team ID Verification:** Confirm `WiFiManager` parameter `team_id` (`team14` or assigned competition slot) matches the Judge Console before mission start.
-- [ ] **Firebase End-to-End Check:** Heat `MLX90614 >= 50.0°C` for ≥2s and verify `FB:OK` on OLED + green toast notification (`HTTP 200`) on dashboard.
+- [ ] **Firebase End-to-End Check:** Heat `MLX90614 >= 50.0°C` and verify `FB:OK` on OLED + brief green toast notification (`HTTP 200`, `<= 2s`) on dashboard.
